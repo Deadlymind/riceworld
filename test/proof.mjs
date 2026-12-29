@@ -119,10 +119,17 @@ for(let f=0;f<50;++f) {
   union+=either
 
   const {rivers,z,w:cols}=terrain(points,w,h)
+  const reachesCoast=new Set([0])
+  for(const i of reachesCoast) {
+    for(const j of [i-cols,i+cols,i+1,i-1]) {
+      if (z[j]<=0 && Math.abs(j%cols-i%cols)<=1) reachesCoast.add(j)
+    }
+  }
   if (rivers.length) ++wet
   for (const path of rivers) {
     ++riverCount
     assert.ok(path.length>1 && z[path[0]]>.94 && z[path.at(-1)]<=0,'from mountain to sea')
+    assert.ok(reachesCoast.has(path.at(-1)),'the sea must reach the edge')
     for (let i=1; i<path.length;++i) {
       const a=path[i-1], b=path[i]
       assert.ok(z[a]>0 && z[b]<z[a],'strictly downhill')

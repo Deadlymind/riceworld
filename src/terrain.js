@@ -10,6 +10,23 @@ export function random(seed) {
 function drainage(z,w,h) {
   const parent = new Int32Array(z.length).fill(-1)
   const heap = [], steps = [1,-1,w,-w,w+1,w-1,1-w,-1-w]
+  // Ocean is the four-connected region touching the border. Reclaim
+  // enclosed basins before filling them to their drainage elevation.
+  const ocean = new Uint8Array(z.length)
+  const queue = new Int32Array(z.length)
+  let size=1
+  ocean[0]=1
+  for (let k=0;k<size;k++) {
+    const i=queue[k]
+    for (const d of [1,-1,w,-w]) {
+      const j=i+d
+      if (!ocean[j] && z[j]<=0 && Math.abs(j%w-i%w)<=1) {
+        ocean[j]=1
+        queue[size++]=j
+      }
+    }
+  }
+  for (let i=0;i<z.length;i++) if (!ocean[i] && z[i]<=0) z[i]=.05
   function push(i) {
     let k=heap.length
     while (k>0 && z[i]<z[heap[(k-1)>>1]]) {

@@ -1,0 +1,41 @@
+# RiceWorld
+
+Scatter white rice on dark cloth, take a picture from above, and turn it into a fantasy atlas. The browser finds grains, clusters them into terrain and draws a coastline, forests, mountain ranges, rivers and named towns. The initial photo is a drawing made by the program.
+
+## Start
+
+Use a recent Node.js version (22.16 or newer). From this directory run
+
+```sh
+node tools/serve.mjs
+```
+
+Open [RiceWorld on this computer](http://127.0.0.1:4401/). No installation, build or service account is needed.
+
+## Make a map
+
+- Choose a photo or use the camera. Keep the table dark and even, avoid patterned cloth, and leave space between groups of grains. Use a photo up to 25 MB and 60 megapixels. JPEG, PNG and WebP are the most portable formats.
+- Choose **Edit grains**. Tap a ring to remove it or an empty patch to add rice. Use zoom for fine corrections. With the canvas focused, arrow keys move the cursor, Shift moves it faster, and Enter or Space adds or removes a grain. A large pile uses several area markers. The displayed mark count does not try to count grains hidden beneath other grains.
+- Choose **Draw map**, then tap a town or use **Rename places**. **Explore map** enlarges the drawing. Save as a PNG or select A4 or Letter and match the paper size in your print dialog.
+- The same decoded photo and edits give the same geography. Different decoders, image resampling, fonts and color profiles can change pixels between browsers.
+
+The app only asks its own host for static files. Photos, names and markers stay in the browser. One draft, including a reduced photo up to 960 pixels on the long side, is kept in IndexedDB. A new photo replaces it. **Clear draft** removes it. Browser storage can be cleared or evicted, so save a picture you like. The service worker caches the app after the first visit. Camera access and offline caching require a secure context such as localhost or HTTPS. Following a footer link opens the linked site.
+
+## What the proof measures
+
+Run `node test/proof.mjs` to repeat the fixed-seed simulation. It generates 50 synthetic photos at 720 × 480 pixels with 20 to 400 grains each, 10,500 grains overall. Each photo combines woven dark cloth, uneven light, variable grain size and orientation, shadows, blur and noise. The detector only receives image pixels. A grain is apart if no other grain has a pixel within 3 pixels of it before blur. A detection within 3.5 pixels of its center counts once. Unmatched detections outside the pile masks and their 3-pixel tolerance count as extras. For piles the comparison is area intersection over union in the neighborhood of the pile.
+
+| Check | Measured result | Required |
+| --- | --- | --- |
+| Isolated grains | 4,241 of 4,253 (99.72%) | At least 95% |
+| Extra marks | 14 (0.33 per 100 isolated grains) | At most 3 per 100 |
+| Heap area | 90.63% IoU, lowest scene 81.41% | Local guard of 80% overall and 60% per scene |
+| Rivers | 308 on 50 maps, 24,324 strictly descending adjacent steps | No uphill step or land endpoint |
+
+A flood from the ocean raises terrain in closed basins up to their spill point. The proof independently checks connectivity to the map border, the height of each source and each step of every channel. It also rejects missing rivers. A sparse photo without hills may have no rivers.
+
+The [Publish workflow](../../actions/workflows/publish.yml) runs the proof and uses Playwright on hosted runners to check Chromium, Firefox and WebKit before replacing the static files in the **live** release. It checks responsive layout, photo import, a wrong file, keyboard and pointer edits, recovery after a reload, repeatability, rename, PNG download, print controls and an offline reload. Printing is intercepted in these checks.
+
+## Not tested
+
+Real rice on a table, a physical phone camera on HTTPS, physical A4 and Letter output, and all possible lighting, device and file combinations remain untested. Dense heaps cannot be separated into reliable individual counts. Broken lighting, bright patterns and transparent surfaces can require manual correction.

@@ -1,4 +1,4 @@
-const version='riceworld-1'
+const version='riceworld-2'
 const files=['./','./index.html','./404.html','./style.css','./icon.svg',
   ...['main','en','atlas','terrain','grains','storage','photos','scatter','draw'].map(s=>'./src/'+s+'.js')]
 self.addEventListener('install',e=>e.waitUntil(caches.open(version)

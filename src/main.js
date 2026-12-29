@@ -218,7 +218,7 @@ function rename(focusIndex=0) {
 on('#names',()=>rename())
 $('#rename').onsubmit=e=>{
   e.preventDefault()
-  const [title,...names]=Array.from($('#fields input'),input=>input.value.trim())
+  const [title,...names]=Array.from(document.querySelectorAll('#fields input'),input=>input.value.trim())
   state={...state,title,names}
   $('#labels').close()
   render()

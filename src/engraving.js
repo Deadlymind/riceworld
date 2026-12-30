@@ -1,7 +1,7 @@
 // The relief is a colour wash. Print all the lines, symbols and labels above
 // it as native SVG shapes, using the same coordinates and type as the atlas.
 const ns='http://www.w3.org/2000/svg'
-export function engraving(svg,measure,w,h) {
+export function engraving(svg,measure,w,h,family='Georgia, serif') {
   svg.replaceChildren()
   svg.setAttribute('viewBox','0 0 '+w+' '+h)
   svg.setAttribute('stroke-linecap','round')
@@ -20,7 +20,7 @@ export function engraving(svg,measure,w,h) {
     const size=parseFloat(measure.font.match(/[\d.]+px/)[0])
     const width=measure.measureText(value).width
     const text=append('text',{
-      x,y,transform,'font-size':size,'font-family':'Georgia, serif','font-weight':'bold',
+      x,y,transform,'font-size':size,'font-family':family,'font-weight':'bold',
       ...width>max?{textLength:max,lengthAdjust:'spacingAndGlyphs'}:{},
       fill:api.fillStyle,...halo
     })

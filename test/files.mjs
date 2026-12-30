@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,readdirSync} from 'node:fs'
+import {smooth,terrace} from '../src/new/terraces.js'
 import {encode,decode} from '../src/map-file.js'
 
 const point={x:12.1,y:19,weight:1.234}
@@ -20,3 +21,21 @@ for(const [name,width,height] of [['share',1200,630],...[180,192,512].map(n=>['i
   assert.equal(data.readUInt32BE(20),height)
 }
 console.log('Map round trip, 14 invalid cases and four image sizes passed')
+
+assert.deepEqual(readdirSync(new URL('../_new/',import.meta.url)).sort(),['404.html','index.html'])
+const grid={w:90,h:60,z:Float64Array.from({length:5400},(_,i)=>{
+  const x=i%90,y=Math.floor(i/90)
+  const ring=Math.abs(12-Math.hypot(x-23,y-29))
+  const small=Math.hypot(x-65,y-22)
+  return Math.min(ring,small*.48)<5?1:-1
+})}
+const original=grid.z.slice(),soft=smooth(grid)
+assert.deepEqual(grid.z,original)
+for (const angle of [1,.625]) {
+  const outline=terrace(grid,soft,0,y=>y*angle)
+  assert.equal(outline.match(/M/g)?.length,3,'two islands and a lagoon')
+  assert.equal(outline.match(/Z/g)?.length,3,'closed contours')
+  assert.doesNotMatch(outline,/NaN|Infinity/)
+  assert.equal(terrace(grid,soft,2,y=>y*angle),'')
+}
+console.log('Both projection angles keep coastlines and lagoons closed')

@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import {copy,html} from '../src/i18n.js'
 import {template,missing} from '../src/page.js'
+import {template as studio} from '../src/new/studio.js'
 
 // Keep the first screen useful before the modules load, including with JS off.
 const url='https://riceworld.deadlymind.com/'
@@ -27,22 +28,26 @@ const manifest=JSON.stringify({
   start_url:'/',scope:'/',display:'standalone',background_color:'#171918',theme_color:'#171918',
   icons:[192,512].map(n=>({src:'/icon-'+n+'.png',sizes:n+'x'+n,type:'image/png'}))
 },null,2)+'\n'
-const page=(body,missing=false)=>`<!doctype html>
-<html lang="en">
+const modernHead=`
+<link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/new.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("loadout.theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}catch{}</script>`
+const page=(body,missing=false,modern=false)=>`<!doctype html>
+<html lang="en"${modern?' data-look="new"':''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#171a19">
+<meta name="theme-color" content="${modern?'#ffffff':'#171a19'}">
 <title>${missing?html.missingTitle:html.page}</title>${missing?'\n<meta name="robots" content="noindex">':meta}
 <link rel="icon" href="/icon.svg">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css">${modern?modernHead:''}
 ${missing?'<script type="module" src="/src/missing.js"></script>':'<style id="paper"></style>\n<script type="module" src="/src/main.js"></script>'}
 </head>
 <body>${body}
 </body>
 </html>
 `
-for (const [name,source] of [['index.html',page(template)],['404.html',page(missing,true)],['app.webmanifest',manifest]]) {
+for (const [name,source] of [['index.html',page(template)],['404.html',page(missing,true)],['_new/index.html',page(studio,false,true)],['_new/404.html',page(missing.replace('href="/"','href="/?look=new"'),true,true)],['app.webmanifest',manifest]]) {
   const path=new URL('../'+name,import.meta.url)
   if (process.argv.includes('--write')) writeFileSync(path,source)
   else if (source!==readFileSync(path,'utf8').replaceAll('\r\n','\n')) throw Error('Run node tools/pages.mjs --write')

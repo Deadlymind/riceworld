@@ -258,6 +258,14 @@ async function exercise(engine) {
     await marked.waitForFunction(()=>document.title.startsWith('⟦'))
     assert.deepEqual(await marked.evaluate(inspect),{states:['missing'],unmarked:[]})
     await marked.close()
+    if (engine===chromium) {
+      const relief=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'})
+      await relief.goto(endpoint+'?look=new&lang=zz')
+      await relief.waitForSelector('body[data-ready]')
+      const tested=await relief.evaluate(inspect)
+      assert.deepEqual(tested.unmarked,[])
+      await relief.close()
+    }
     assert.deepEqual(errors,[])
     console.log(engine.name(),'passed')
   } finally {await browser.close()}

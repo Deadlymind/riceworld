@@ -14,15 +14,21 @@ node tools/serve.mjs
 
 Open [RiceWorld on this computer](http://127.0.0.1:4401/). No installation, build or service account is needed.
 
+## Two designs
+
+The [classic atlas](http://127.0.0.1:4401/?look=classic) opens first. Try the [new relief map](http://127.0.0.1:4401/?look=new) with its own light and dark modes. The button in the header remembers your choice across Loadout apps for a year. Switching back clears that cookie. Opening a preview only sets a temporary preference on this site. The theme is stored locally. Both pages use the same draft, shelf and .riceworld files. The globe offers English at this stage.
+
+The relief view uses a higher angle on narrow screens so the villages have more room. Layers trace a smoothed elevation grid. The PNG and poster use the current view. Zooming in Explore only changes the preview. Bricolage Grotesque is bundled under its [SIL Open Font License](fonts/bricolage-grotesque.OFL.txt).
+
 ## Make a map
 
 - Choose or drop a photo, or use the camera. Check the proposed marks before drawing. Close the editor to keep the last map. Keep the table dark and even, avoid patterned cloth, and leave space between groups of grains. Use a photo up to 25 MB and 60 megapixels. JPEG, PNG and WebP are the most portable formats.
 - Choose **Edit grains**. Tap a ring to remove it or an empty patch to add rice. Use zoom for fine corrections. With the canvas focused, arrow keys move the cursor, Shift moves it faster, and Enter or Space adds or removes a grain. A large pile uses several area markers. The displayed mark count does not try to count grains hidden beneath other grains.
-- Choose **Draw map**, then tap a town or use **Rename places**. **Explore map** enlarges the drawing. Try **Atlas**, **Old parchment**, **Sea chart** or **Winter** without changing the geography. Save a PNG or choose A4, Letter, A3 or A2 and match the paper size in the print dialog. The poster overlays SVG shorelines, symbols, rivers and names on a shaded raster. Use 100% scale and disable headers and footers.
+- Choose **Draw map**, then tap a town or use **Rename places**. **Explore map** enlarges the drawing. Try **Atlas**, **Old parchment**, **Sea chart** or **Winter** without changing the geography. Save a PNG or choose A4, Letter, A3 or A2 and match the paper size in the print dialog. The classic poster overlays SVG shorelines, symbols, rivers and names on a shaded raster. The relief poster uses SVG for the entire drawing. Use 100% scale and disable headers and footers.
 - **My maps** can keep several snapshots. Click a preview to reopen it. Undo removal works until you leave the page. Clear draft leaves these copies alone. **Save file** exports a versioned .riceworld file including the reduced RGBA photo, original and edited marks, names and style. **Open file** or dropping the file restores it. Keep a backup if your browser may clear saved data.
 - The same decoded photo and edits give the same geography. Different decoders, image resampling, fonts and color profiles can change pixels between browsers.
 
-The app only asks its own host for static files. Photos, names and markers stay in the browser. A draft, including a reduced photo up to 960 pixels on the long side, is kept in IndexedDB. A new photo replaces it only after **Draw map**. **Clear draft** removes the stored draft. Undo can recover up to ten changes in the open tab, including Clear. If another tab saved first, save your current map and reload before continuing. Browser storage can be cleared or evicted, so save a picture you like. The service worker caches the app after the first visit. Camera access and offline caching require a secure context such as localhost or HTTPS. Following a footer link opens the linked site.
+The app only asks its own host for static files. Photos, names and markers stay in the browser. A draft, including a reduced photo up to 960 pixels on the long side, is kept in IndexedDB. A new photo replaces it only after **Draw map**. **Clear draft** removes the stored draft. Undo can recover up to ten changes in the open tab, including Clear. If another tab saved first, save your current map and reload before continuing. Browser storage can be cleared or evicted, so save a picture you like. The service worker caches both designs without cookies after the first visit. The last one you opened is available offline and switching still works. Camera access and offline caching require a secure context such as localhost or HTTPS. Following a footer link opens the linked site.
 
 ## What the proof measures
 
@@ -44,6 +50,8 @@ The [Publish workflow](../../actions/workflows/publish.yml) runs the proof and u
 [English phrases](src/words/en.js) supply the page, generated HTML and manifest, canvas, print, announcements and error text. Made-up names are deterministic map data. The developer preview at [local pseudo-language](http://127.0.0.1:4401/?lang=zz) brackets labels to expose missed strings. Use a fresh browser profile for this check. Run `node tools/pages.mjs --write` after changing phrases, and `node tools/pages.mjs` to compare the committed static files. No build is needed to use the app.
 
 `node test/files.mjs` checks a mixed-script map round trip, 14 bad file cases and four image sizes. The hosted browser test also covers stale saves, rejected deletion, photo staging, undo, saved copies, file import, four styles, vector geometry, A2 and A3 paper dimensions and the bracketed test language.
+
+The hosted Caddy check serves the same site on two temporary local hostnames, exercises the shared cookie and verifies the saved map, theme and offline switch at desktop and phone widths in Chromium, Firefox and WebKit.
 
 ## Not tested
 

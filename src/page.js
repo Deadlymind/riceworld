@@ -1,6 +1,6 @@
 import {html} from './i18n.js'
-const svg = (paths) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`
-const icon = {
+export const svg = (paths) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`
+export const icon = {
   image: svg('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 18 5-5 3 3 5-6 4 5"/>'),
   camera: svg('<path d="M3 7h4l2-3h6l2 3h4q1 0 1 1v11q0 1-1 1H3q-1 0-1-1V8q0-1 1-1"/><circle cx="12" cy="13" r="4"/>'),
   download: svg('<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>'),
@@ -11,16 +11,25 @@ const icon = {
   lock: svg('<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/>'),
   close: svg('<path d="m5 5 14 14m0-14L5 19"/>')
 }
+const palette=svg('<path d="M4 3h6v16a3 3 0 1 1-6 0zM10 10l5-5 4 4-9 10M13 16h8v6H7M7 18v.5"/>')
+const globe=svg('<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>')
+const moon=svg('<path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/>')
+const sun=svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>')
+export const preferences=modern=>`<div id="preferences">
+  <a href="/?look=${modern?'classic':'new-kept'}" data-switch>${palette}<span>${modern?html.classicDesign:html.newDesign}</span></a>
+  <label>${globe}<select data-language aria-label="${html.language}"></select></label>
+${modern?'<button data-theme-toggle aria-label="'+html.nightMode+'">'+moon+sun+'</button>':''}
+</div>`
 const close = `<button type="button" class="close flat" aria-label="${html.close}">${icon.close}</button>`
 export const missing=`<main class="missing"><img src="/icon.svg" width="80" alt=""><h1>${html.missingTitle}</h1><a href="/">${html.goHome}</a></main>`
-export const template=`
+const classic=`
     <a class="skip" href="#choose">${html.skip}</a>
     <header>
       <h1><img src="./icon.svg" alt="">${html.brand}</h1>
-      <div id="preferences"></div>
+      ${preferences(false)}
       <div class="export">
         <button id="print" class="outline" aria-label="${html.printMap}">${icon.print}<span>${html.print}</span></button>
-        <button id="save" class="accent">${icon.download}${html.save}</button>
+        <button id="save" class="accent" aria-label="${html.save}">${icon.download}<span>${html.save}</span></button>
       </div>
     </header>
     <main>
@@ -61,7 +70,8 @@ export const template=`
         </div>
         <button class="outline" id="edit">${icon.edit}${html.edit}</button>
       </section>
-    </main>
+    </main>`
+export const shared=`
     <div id="recovery" hidden><button class="outline" id="restore">${html.restore}</button></div>
     <footer>
       <p>${icon.lock}<span>${html.privateShort} <button id="forget" class="link">${html.forget}</button></span></p>
@@ -85,6 +95,7 @@ export const template=`
       <p>${html.privacyStorage}</p>
       <p>${html.privacyFile}</p>
       <p>${html.privacyLinks}</p>
+      <p>${html.designCookie}</p>
     </dialog>
     <dialog id="shelf" aria-labelledby="shelfTitle">
       <div class="heading"><h2 id="shelfTitle">${html.collection}</h2>${close}</div>
@@ -145,3 +156,5 @@ export const template=`
       <p>${html.clearNote}</p>
       <button class="accent full" id="confirm">${html.forget}</button>
     </dialog>`
+
+export const template=classic+shared

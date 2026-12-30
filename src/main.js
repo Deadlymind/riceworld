@@ -2,13 +2,13 @@ import {copy,pseudo,count,town,mapAlt,zoomLevel} from './i18n.js'
 import { atlas } from './atlas.js'
 import { examplePhoto, openPhoto, capture, photo, toggle } from './photos.js'
 import { draft, Conflict } from './storage.js'
-import { draw } from './draw.js'
+import {modern,mountFrame} from './frame.mjs'
 import { maxMarks } from './map-file.js'
 import { collection, download } from './collection.js'
 
-
+const {draw}=await (modern?import('./new/relief.js'):import('./draw.js'))
 if (pseudo) {
-  const {template}=await import('./page.js')
+  const {template}=await (modern?import('./new/studio.js'):import('./page.js'))
   document.title=copy.page
   document.body.innerHTML=template
   for (const meta of document.querySelectorAll('meta[name="description"],meta[name^="twitter:"],meta[property^="og:"]')) {
@@ -24,7 +24,7 @@ const map=$('#map'), editor=$('#editor'), marks=$('#marks')
 const initialSeed=84
 let state, world, working, edits=[], cursor, ready=false, pending=false, dirty=false
 const previous=[]
-let notice, busy=false, drawId=0
+let notice, busy=false, drawId=0, writing=0
 
 function error(text='') {
   $('#error').textContent=text
@@ -44,6 +44,7 @@ function issue(text='') {
   }
 }
 async function store(value=state) {
+  writing++
   try {
     await draft(value)
     issue()
@@ -51,7 +52,7 @@ async function store(value=state) {
   } catch (e) {
     issue(e instanceof Conflict?copy.conflict:value===null?copy.failedDelete:copy.storage)
     return false
-  }
+  } finally {writing--}
 }
 function replace(next,save=true) {
   if (previous.length>=10) previous.shift()
@@ -107,6 +108,7 @@ function render(save=true) {
   world=atlas(state)
   $('#style').value=state.style||'atlas'
   draw(map,world,state.style)
+  if (modern) $('#style').parentElement.dataset.style=$('#style').value
   paper()
   map.setAttribute('aria-label',mapAlt(world))
   const none=!state.points.length
@@ -322,7 +324,7 @@ $('#rename').onsubmit=e=>{
 on('#map',e=>{
   const rect=map.getBoundingClientRect()
   const x=(e.clientX-rect.left)/rect.width*world.w, y=(e.clientY-rect.top)/rect.height*world.h
-  const i=world.towns.findIndex(t=>Math.abs(x-t.labelX)<t.labelWidth/2+4 && y>t.y-10 && y<t.y+16)
+  const i=world.towns.findIndex(t=>Math.abs(x-t.labelX)<t.labelWidth/2+4 && Math.abs(y-(t.labelY??t.y+3))<(modern?21:13))
   if (i>=0) rename(i+1)
   else if (y<32) rename()
   else if (!$('#view').open && state.points.length) explore()
@@ -369,6 +371,18 @@ on('#save',()=>{
 $('#style').onchange=e=>replace({...state,style:e.target.value})
 on('#guide',()=>show($('#help')))
 on('#privacy',()=>show($('#promise')))
+if (modern) {
+  const compact=matchMedia('screen and (max-width:700px)')
+  const reproject=()=>{
+    if (world && !view.open && !window.matchMedia('print').matches && world.compact!==compact.matches) {
+      draw(map,world,state.style)
+      paper()
+    }
+  }
+  compact.addEventListener('change',reproject)
+  view.addEventListener('close',reproject)
+}
+
 const openFile=collection({$,on,show,error,replace,map,current:()=>({state,world})})
 
 // Each poster prints original line geometry over a continuous tone wash.
@@ -379,7 +393,8 @@ function paper(size='a4') {
   const mm=Math.min(((wide?h:w)-20)/map.width,((wide?w:h)-23)/map.height)
   // A2 is not a CSS page-size keyword. Use physical dimensions throughout.
   const dimensions=(wide?[h,w]:[w,h]).join('mm ')+'mm'
-  $('#paper').textContent='@page{margin:10mm;size:'+dimensions+'} @media print{#sheet{width:'+mm*map.width+'mm;height:'+mm*map.height+'mm}}'
+  const offset=modern?Math.max(0,((wide?w:h)-21-mm*map.height)/2):0
+  $('#paper').textContent='@page{margin:10mm;size:'+dimensions+'} @media print{#sheet{width:'+mm*map.width+'mm;height:'+mm*map.height+'mm;margin-top:'+offset+'mm}}'
 }
 window.addEventListener('beforeprint',()=>{
   draw($('#sheet canvas'),world,state.style,$('#sheet svg'))
@@ -404,4 +419,7 @@ delete state.candidate
 render(false)
 if (candidate || editing) edit(candidate?.points||editing,candidate,true)
 else if (history.state?.rice) history.replaceState(null,'')
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{})
+mountFrame(copy,{
+  languages:{en:copy.english},
+  pending:()=>busy || writing>0 || !$('#issue').hidden || !!document.querySelector('dialog[open]')
+})

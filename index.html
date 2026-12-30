@@ -31,10 +31,14 @@
     <a class="skip" href="#choose">Skip to photo</a>
     <header>
       <h1><img src="./icon.svg" alt="">RiceWorld</h1>
-      <div id="preferences"></div>
+      <div id="preferences">
+  <a href="/?look=new-kept" data-switch><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h6v16a3 3 0 1 1-6 0zM10 10l5-5 4 4-9 10M13 16h8v6H7M7 18v.5"/></svg><span>New design</span></a>
+  <label><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><select data-language aria-label="Language"></select></label>
+
+</div>
       <div class="export">
         <button id="print" class="outline" aria-label="Print map"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6zM17 10.5h1"/></svg><span>Print</span></button>
-        <button id="save" class="accent"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Save map</button>
+        <button id="save" class="accent" aria-label="Save map"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Save map</span></button>
       </div>
     </header>
     <main>
@@ -99,6 +103,7 @@
       <p>This browser keeps a draft and your saved maps. Clear draft leaves the shelf intact. Remove those copies in My maps.</p>
       <p>A map file includes the reduced photo and names. Share it only with people you trust.</p>
       <p>GitHub and Loadout receive a request only if you follow their links.</p>
+      <p>If you change the design with the button at the top, a cookie remembers your choice for a year, in all Loadout apps. It holds nothing else, and changing back deletes it.</p>
     </dialog>
     <dialog id="shelf" aria-labelledby="shelfTitle">
       <div class="heading"><h2 id="shelfTitle">My maps</h2><button type="button" class="close flat" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14m0-14L5 19"/></svg></button></div>

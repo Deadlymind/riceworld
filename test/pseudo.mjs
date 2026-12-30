@@ -97,7 +97,10 @@ export async function inspect() {
   await click('#confirm')
   await until(()=>!$('#clear').open)
   scan('cleared')
+  const status=$('#status')
+  if (getComputedStyle(status).pointerEvents!=='none') throw Error('Notice can block footer taps')
   await click('#restore')
+  if (!status.hidden || status.textContent) throw Error('Clear notice survived undo')
   scan('restore')
   return {states,unmarked:[...unmarked]}
 }

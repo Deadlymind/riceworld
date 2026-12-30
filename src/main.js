@@ -25,7 +25,7 @@ function toast(text) {
   clearTimeout(notice)
   box.hidden=!text
   box.textContent=text
-  notice=setTimeout(()=>{box.hidden=true},2600)
+  if (text) notice=setTimeout(()=>{box.hidden=true},2600)
 }
 function issue(text='') {
   for (const el of [$('#issue'),$('#editIssue')]) {
@@ -45,6 +45,7 @@ async function store(value=state) {
   } finally {writing--}
 }
 function replace(next,save=true) {
+  toast('')
   if (previous.length>=10) previous.shift()
   previous.push(state)
   $('#recovery').hidden=false
@@ -53,6 +54,7 @@ function replace(next,save=true) {
 }
 on('#restore',()=>{
   if (!previous.length) return
+  toast('')
   error()
   state=previous.pop()
   $('#recovery').hidden=!previous.length

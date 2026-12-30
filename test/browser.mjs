@@ -7,6 +7,29 @@ import {serve} from '../tools/serve.mjs'
 const server=serve()
 
 const endpoint='http://127.0.0.1:4401/'
+async function deniedStorage(browser,look) {
+  const page=await browser.newPage({viewport:{width:390,height:660}})
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.addInitScript(()=>{
+    window.rejections=[]
+    for (const type of ['unhandledrejection','rejectionhandled']) {
+      addEventListener(type,e=>window.rejections.push([type,String(e.reason)]))
+    }
+    IDBFactory.prototype.open=()=>{throw new DOMException('No IndexedDB','SecurityError')}
+  })
+  await page.goto(endpoint+'?look='+look+'&lang=en')
+  await page.waitForSelector('body[data-ready]')
+  assert.match(await page.innerText('#issue'),/Could not save a draft/)
+  await page.click('#edit')
+  await page.locator('#marks').press('Enter')
+  assert(await page.isEnabled('#undo'))
+  assert.match(await page.innerText('#editIssue'),/Could not save a draft/)
+  assert.deepEqual(await page.evaluate(()=>window.rejections),[])
+  assert.deepEqual(errors,[])
+  await page.close()
+}
+
 async function exercise(engine) {
   const browser=await engine.launch()
   try {
@@ -232,6 +255,11 @@ async function exercise(engine) {
     await page.locator('#origin').filter({hasText:'Generated example'}).waitFor()
     await page.click('#restore')
     assert.equal(await page.textContent('#origin'),'Your photo')
+    assert(await page.isHidden('#status'))
+    await page.click('#privacy')
+    assert(await page.isVisible('#promise'))
+    await page.keyboard.press('Escape')
+    for (const look of ['classic','new']) await deniedStorage(browser,look)
     const plain=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:660}})
     const still=await plain.newPage()
     await still.goto(endpoint)

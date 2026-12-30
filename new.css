@@ -61,7 +61,6 @@ footer{padding:14px 0}
 footer p,nav,footer nav button.flat{font-size:.9rem}
 footer nav button.flat{padding-inline:0}
 nav{gap:6px 22px}
-#status{pointer-events:none}
 :root[data-theme=dark] #mapDock{filter:brightness(.88) saturate(.96)}
 @media(max-width:1280px){
   #zoom span{display:none}

@@ -1,12 +1,12 @@
 import { detect } from './grains.js'
-import { en } from './en.js'
+import {copy} from './i18n.js'
 import { scatter } from './scatter.js'
 
 function fromImage(canvas, example) {
   const {width,height}=canvas
   const image=canvas.getContext('2d').getImageData(0,0,width,height)
   const {points}=detect(image)
-  if (points.length>3200) throw Error(en.cluttered)
+  if (points.length>3200) throw Error(copy.cluttered)
   return {width,height,points,original:points,example,image:image.data,names:[],title:''}
 }
 
@@ -19,7 +19,7 @@ export function examplePhoto(seed) {
 }
 
 export function capture(source,w,h) {
-  if (!w || !h || Math.max(w/h,h/w)>6 || w*h>60000000) throw Error(en.dimensions)
+  if (!w || !h || Math.max(w/h,h/w)>6 || w*h>60000000) throw Error(copy.dimensions)
   const canvas=document.createElement('canvas')
   const scale=Math.min(1,960/Math.max(w,h))
   canvas.width=Math.round(w*scale)
@@ -33,13 +33,13 @@ export function capture(source,w,h) {
 }
 
 export async function openPhoto(file) {
-  if (file.size>25*1024*1024) throw Error(en.large)
-  if (!/^image\/(jpeg|png|webp|avif|heic|heif)$/i.test(file.type) && !/\.(png|jpe?g|webp|avif|heic|heif)$/i.test(file.name)) throw Error(en.wrong)
+  if (file.size>25*1024*1024) throw Error(copy.large)
+  if (!/^image\/(jpeg|png|webp|avif|heic|heif)$/i.test(file.type) && !/\.(png|jpe?g|webp|avif|heic|heif)$/i.test(file.name)) throw Error(copy.wrong)
   const img=new Image()
   const url=URL.createObjectURL(file)
   try {
     img.src=url
-    try {await img.decode()} catch {throw Error(en.wrong)}
+    try {await img.decode()} catch {throw Error(copy.wrong)}
     return capture(img,img.naturalWidth,img.naturalHeight)
   } finally {
     URL.revokeObjectURL(url)
@@ -86,4 +86,3 @@ export function toggle(state,x,y,px) {
   })
   return index<0 ? [...state.points,{x,y,weight:1}] : state.points.filter((_,i)=>i!==index)
 }
-

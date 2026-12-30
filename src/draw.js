@@ -1,5 +1,5 @@
 import { random } from './terrain.js'
-import { en } from './en.js'
+import {copy} from './i18n.js'
 
 import {palettes} from './palettes.js'
 import {engraving,coast} from './engraving.js'
@@ -243,7 +243,7 @@ export function draw(canvas,world,style='atlas',svg=null) {
     c.font='bold 7px Georgia, serif'
     c.fillStyle=parchment||chart?ink:paper
     c.textAlign='center'
-    c.fillText(en.north,0,-26)
+    c.fillText(copy.north,0,-26)
   })
   local(w*.5,20,Math.min(1,w/355),()=>{
     c.font='bold 13px Georgia, serif'

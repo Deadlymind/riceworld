@@ -1,4 +1,4 @@
-import {en} from './en.js'
+import {copy,t,savedDate} from './i18n.js'
 import {encode,decode} from './map-file.js'
 import {listMaps,getMap,saveMap,deleteMap} from './storage.js'
 
@@ -29,8 +29,8 @@ export function collection({$,on,show,error,replace,map,current}) {
       const cards=await listMaps()
       $('#maps').replaceChildren(...cards.sort((a,b)=>b.time-a.time).map(cardRow))
       $('#recover').hidden=!removed.length
-      $('#shelfStatus').textContent=result||(!cards.length?en.noMaps:'')
-    } catch {shelfIssue(en.unavailable)}
+      $('#shelfStatus').textContent=result||(!cards.length?copy.noMaps:'')
+    } catch {shelfIssue(copy.unavailable)}
     finally {shelf.removeAttribute('aria-busy')}
   }
   function cardRow(card) {
@@ -42,21 +42,23 @@ export function collection({$,on,show,error,replace,map,current}) {
     img.src=thumbnail
     info.dir='auto'
     info.textContent=name
-    date.textContent=new Intl.DateTimeFormat('en',{dateStyle:'medium',timeStyle:'short'}).format(time)
+    date.textContent=savedDate(time)
     info.append(date)
     open.append(img,info)
+    open.setAttribute('aria-label',t('openMap',{name}))
+    remove.setAttribute('aria-label',t('removeMap',{name}))
     open.onclick=()=>shelfAction(async()=>{
       const value=await getMap(id)
       if (!value) throw Error()
       if (shelf.open) {shelf.close();error();replace(value)}
     })
     remove.className='flat'
-    remove.textContent=en.remove
+    remove.textContent=copy.remove
     remove.onclick=()=>shelfAction(async()=>{
       const value=await deleteMap(id)
       if (!value) throw Error()
       removed.push({card,map:value})
-      return en.removed
+      return copy.removed
     }).then(()=>$('#recover').focus())
     row.append(open,remove)
     return row
@@ -73,15 +75,15 @@ export function collection({$,on,show,error,replace,map,current}) {
     const {state,world}=current()
     const card={name:world.title,id:crypto.randomUUID(),thumbnail:c.toDataURL('image/webp',.8),time:Date.now()}
     await saveMap({card,map:state})
-    return en.saved
+    return copy.saved
   }))
   on('#recover',()=>shelfAction(async()=>{
     if (!removed.length) return
     await saveMap(removed.at(-1))
     removed.pop()
-    return en.recovered
+    return copy.recovered
   }).then(()=>$('#keep').focus()))
-  on('#pack',()=>download(encode(current().state),'RiceWorld.riceworld'))
+  on('#pack',()=>download(encode(current().state),copy.brand+'.riceworld'))
   on('#unpack',()=>$('#project').click())
   $('#project').onchange=e=>{
     openFile(e.target.files[0])
@@ -100,8 +102,8 @@ export function collection({$,on,show,error,replace,map,current}) {
       shelf.close()
       replace(next)
     } catch {
-      if (shelf.open) shelfIssue(en.badMap)
-      else error(en.badMap)
+      if (shelf.open) shelfIssue(copy.badMap)
+      else error(copy.badMap)
     } finally {loading=false}
   }
   return openFile

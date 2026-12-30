@@ -1,13 +1,14 @@
 import { random, terrain } from './terrain.js'
-import { en } from './en.js'
+import {t,invented} from './i18n.js'
+import {starts,ends} from './names.js'
 
 export function atlas(state) {
   const terrainData = terrain(state.points, state.width, state.height)
   const {w,h,z,seed} = terrainData
   const rng = random(seed)
   const choose = words => words[Math.floor(words.length*rng())]
-  const name = () => choose(en.starts) + choose(en.ends)
-  const defaultTitle = en.title(name()), generated = new Set()
+  const name = () => choose(starts) + choose(ends)
+  const defaultTitle = t('title',{name:name()}), generated = new Set()
   const title = state.title?.trim() || defaultTitle
   const towns = [], locations = []
   const yOf = i => Math.floor(i/w)
@@ -32,13 +33,11 @@ export function atlas(state) {
     let label=name()
     while (generated.has(label)) label=name()
     generated.add(label)
-    towns.push({...point, label:state.names[t]?.trim() || label})
+    towns.push({...point, label:state.names[t]?.trim() || invented(label)})
   }
   if (!towns.length && state.points.length) {
     const peak = z.indexOf(z.reduce((max,v)=>Math.max(max,v),-1))
-    if (z[peak]>0) towns.push({x:peak%w,y:yOf(peak),label:state.names[0]?.trim() || name()})
+    if (z[peak]>0) towns.push({x:peak%w,y:yOf(peak),label:state.names[0]?.trim() || invented(name())})
   }
   return {...terrainData, towns, title}
 }
-
-

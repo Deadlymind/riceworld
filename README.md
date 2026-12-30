@@ -39,6 +39,12 @@ A flood from the ocean raises terrain in closed basins up to their spill point. 
 
 The [Publish workflow](../../actions/workflows/publish.yml) runs the proof and uses Playwright on hosted runners to check Chromium, Firefox and WebKit before replacing the static files in the **live** release. It checks responsive layout, photo import, a wrong file, keyboard and pointer edits, recovery after a reload, repeatability, rename, PNG download, print controls and an offline reload. The tests intercept the print controls in all three engines and check a real one-page PDF from Explore in Chromium.
 
+## Text and tests
+
+[English phrases](src/words/en.js) supply the page, generated HTML and manifest, canvas, print, announcements and error text. Made-up names are deterministic map data. The developer preview at [local pseudo-language](http://127.0.0.1:4401/?lang=zz) brackets labels to expose missed strings. Use a fresh browser profile for this check. Run `node tools/pages.mjs --write` after changing phrases, and `node tools/pages.mjs` to compare the committed static files. No build is needed to use the app.
+
+`node test/files.mjs` checks a mixed-script map round trip, 14 bad file cases and four image sizes. The hosted browser test also covers stale saves, rejected deletion, photo staging, undo, saved copies, file import, four styles, vector geometry, A2 and A3 paper dimensions and the bracketed test language.
+
 ## Not tested
 
 Real rice on a table, a physical phone camera on HTTPS, physical A4, Letter, A3 and A2 output, and all possible lighting, device and file combinations remain untested. Dense heaps cannot be separated into reliable individual counts. Broken lighting, bright patterns and transparent surfaces can require manual correction.

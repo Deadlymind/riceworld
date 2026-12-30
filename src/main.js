@@ -1,4 +1,4 @@
-import { en } from './en.js'
+import {copy,pseudo,count,town,mapAlt,zoomLevel} from './i18n.js'
 import { atlas } from './atlas.js'
 import { examplePhoto, openPhoto, capture, photo, toggle } from './photos.js'
 import { draft, Conflict } from './storage.js'
@@ -7,6 +7,17 @@ import { maxMarks } from './map-file.js'
 import { collection, download } from './collection.js'
 
 
+if (pseudo) {
+  const {template}=await import('./page.js')
+  document.title=copy.page
+  document.body.innerHTML=template
+  for (const meta of document.querySelectorAll('meta[name="description"],meta[name^="twitter:"],meta[property^="og:"]')) {
+    const key=meta.name||meta.getAttribute('property')
+    if (key.endsWith('title')) meta.content=copy.brand
+    else if (key.endsWith('description')||key.endsWith('alt')) meta.content=copy.description
+  }
+}
+const photoError=e=>[copy.cluttered,copy.wrong,copy.large,copy.dimensions].includes(e.message)?e.message:copy.wrong
 const $=selector=>document.querySelector(selector)
 const on=(selector,fn)=>$(selector).addEventListener('click',fn)
 const map=$('#map'), editor=$('#editor'), marks=$('#marks')
@@ -38,7 +49,7 @@ async function store(value=state) {
     issue()
     return true
   } catch (e) {
-    issue(e instanceof Conflict?en.conflict:value===null?en.failedDelete:en.storage)
+    issue(e instanceof Conflict?copy.conflict:value===null?copy.failedDelete:copy.storage)
     return false
   }
 }
@@ -90,17 +101,17 @@ for (const dialog of document.querySelectorAll('dialog')) {
 }
 function render(save=true) {
   photo($('#rice'),state,false)
-  $('#origin').textContent=state.example?en.sample:en.yours
-  $('#again span').textContent=state.example?en.scatter:en.replace
+  $('#origin').textContent=state.example?copy.sample:copy.yours
+  $('#again span').textContent=state.example?copy.scatter:copy.replace
 
   world=atlas(state)
   $('#style').value=state.style||'atlas'
   draw(map,world,state.style)
   paper()
-  map.setAttribute('aria-label',en.mapAlt(world))
+  map.setAttribute('aria-label',mapAlt(world))
   const none=!state.points.length
   for (const el of ['#names','#print','#save','#zoom','#keep','#pack']) $(el).disabled=none
-  if (none) error(en.empty)
+  if (none) error(copy.empty)
   if (save) store()
   const id=++drawId
   if (ready && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -123,11 +134,11 @@ async function read(file) {
   busy=true
   $('#camera').disabled=$('#choose').disabled=true
   error()
-  toast(en.loading)
+  toast(copy.loading)
   try {
     const next={...await openPhoto(file),style:state.style}
     if (!document.querySelector('dialog[open]')) edit(next.points,next)
-  } catch (e) {error(e.message)}
+  } catch (e) {error(photoError(e))}
   finally {
     busy=false
     toast('')
@@ -167,7 +178,7 @@ on('#camera',async()=>{
   } catch {
     if (lens.open && id===request) {
       lens.close()
-      error(en.camera)
+      error(copy.camera)
     }
   }
 })
@@ -177,7 +188,7 @@ on('#shoot',()=>{
     lens.close()
     history.replaceState({rice:'editor'},'')
     edit(next.points,next)
-  } catch (e) {error(e.message);lens.close()}
+  } catch (e) {error(photoError(e));lens.close()}
 })
 document.addEventListener('visibilitychange',()=>{
   if (document.hidden && lens.open) lens.close()
@@ -195,7 +206,7 @@ on('#confirm',async()=>{
   $('#clear').close()
   if (cleared) {
     replace(examplePhoto(initialSeed),false)
-    toast(en.cleared)
+    toast(copy.cleared)
   }
   $('#confirm').disabled=false
 })
@@ -206,7 +217,7 @@ function updateMarks(save=true) {
   photo(marks,working,cursor)
   $('#undo').disabled=!edits.length
   $('#finish').disabled=!working.points.length
-  $('#editStatus').textContent=working.points.length?en.count(working.points.length):en.add
+  $('#editStatus').textContent=working.points.length?count(working.points.length):copy.add
   if (save) {
     dirty=true
     store(pending?{...state,candidate:working}:{...state,editing:working.points})
@@ -219,7 +230,7 @@ function edit(points=state.points,candidate=null,restoring=false) {
   pending=!!candidate
   working={...(candidate||state),points}
   $('#review').hidden=!pending
-  $('#review').textContent=points.length?en.review:en.empty
+  $('#review').textContent=points.length?copy.review:copy.empty
   $('#enlarge').setAttribute('aria-pressed','false')
   $('#workspace').classList.remove('large')
   updateMarks(pending&&!restoring)
@@ -233,7 +244,7 @@ editor.addEventListener('close',()=>{
   edits=[]
 })
 function change(points) {
-  if (points.length>maxMarks) {$('#editStatus').textContent=en.limit;return}
+  if (points.length>maxMarks) {$('#editStatus').textContent=copy.limit;return}
   if (edits.length>=100) edits.shift()
   edits.push(working.points)
   working.points=points
@@ -275,7 +286,7 @@ on('#finish',()=>{
   editor.close()
   error()
   replace(working)
-  toast(en.ready)
+  toast(copy.ready)
 })
 
 // Name changes are rendered only as text and canvas labels.
@@ -285,10 +296,12 @@ function rename(focusIndex=0) {
   const labels=[world.title,...world.towns.map(t=>t.label)]
   labels.forEach((name,i)=>{
     const field=document.createElement('label'), input=document.createElement('input')
-    field.textContent=i?en.town(i-1):en.rename
+    field.textContent=i?town(i):copy.rename
     input.value=name
     input.maxLength=i?18:32
     input.required=true
+    input.oninvalid=()=>input.setCustomValidity(copy.emptyName)
+    input.oninput=()=>input.setCustomValidity('')
     input.pattern='.*\\S.*'
     input.dir='auto'
     field.append(input)
@@ -325,7 +338,7 @@ function resize(next) {
   map.style.width=Math.round(expanded.clientWidth*zoom)+'px'
   expanded.scrollLeft=map.clientWidth*x-expanded.clientWidth/2
   expanded.scrollTop=map.clientHeight*y-expanded.clientHeight/2
-  $('#level').value=Math.round(zoom*100)+'%'
+  $('#level').value=zoomLevel(zoom)
   $('#out').disabled=zoom<=1
   $('#in').disabled=zoom>=4
 }
@@ -346,11 +359,11 @@ view.addEventListener('close',()=>{
 
 // Export the same high-resolution raster shown on screen.
 on('#save',()=>{
-  toast(en.saving)
+  toast(copy.saving)
   map.toBlob(blob=>{
     toast('')
-    if (!blob) return error(en.saveFailed)
-    download(blob,en.filename)
+    if (!blob) return error(copy.saveFailed)
+    download(blob,copy.brand+'.png')
   },'image/png')
 })
 $('#style').onchange=e=>replace({...state,style:e.target.value})
@@ -383,7 +396,7 @@ for (const size of Object.keys(sizes)) on('#'+size,()=>{
 })
 
 let restored
-try {restored=await draft()} catch {issue(en.storage)}
+try {restored=await draft()} catch {issue(copy.storage)}
 state=restored || examplePhoto(initialSeed)
 const {editing,candidate}=state
 delete state.editing

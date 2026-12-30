@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import {chromium,firefox,webkit} from 'playwright'
 import {readFile} from 'node:fs/promises'
+import {inspect} from './pseudo.mjs'
 import {serve} from '../tools/serve.mjs'
 const server=serve()
 
@@ -237,6 +238,26 @@ async function exercise(engine) {
     await still.waitForSelector('#canvasWrap img.still')
     await still.waitForSelector('#choose')
     await plain.close()
+    const marked=await browser.newPage({viewport:{width:390,height:660},reducedMotion:'reduce'})
+    await marked.addInitScript(()=>{
+      const write=CanvasRenderingContext2D.prototype.fillText
+      window.labels=new Set()
+      CanvasRenderingContext2D.prototype.fillText=function(...args){
+        window.labels.add(args[0])
+        return write.apply(this,args)
+      }
+    })
+    await marked.goto(endpoint+'?lang=zz')
+    await marked.waitForSelector('body[data-ready]')
+    const result=await marked.evaluate(inspect)
+    assert.deepEqual(result.unmarked,[])
+    assert.ok(result.states.length>=22)
+    const labelsOnCanvas=await marked.evaluate(()=>[...window.labels])
+    assert.ok(labelsOnCanvas.length>=8 && labelsOnCanvas.every(v=>v.startsWith('⟦')&&v.endsWith('⟧')))
+    await marked.goto(endpoint+'unknown?lang=zz')
+    await marked.waitForFunction(()=>document.title.startsWith('⟦'))
+    assert.deepEqual(await marked.evaluate(inspect),{states:['missing'],unmarked:[]})
+    await marked.close()
     assert.deepEqual(errors,[])
     console.log(engine.name(),'passed')
   } finally {await browser.close()}

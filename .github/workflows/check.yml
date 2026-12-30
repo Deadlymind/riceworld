@@ -14,7 +14,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -44,7 +44,8 @@ jobs:
       - name: Prepare static files for both designs
         run: |
           mkdir site
-          cp -r index.html 404.html style.css new.css _new fonts *.webp *.png app.webmanifest icon.svg sw.js src site/
+          cp -r index.html 404.html style.css new.css _new fonts *.webp *.png app.webmanifest icon.svg sw.js src language-start.js locale.css locales social site/
+          node tools/pages.mjs --pack
       - name: Exercise both designs with Caddy
         run: |
           echo "127.0.0.1 riceworld.deadlymind.com another-app.deadlymind.com" | sudo tee -a /etc/hosts
@@ -56,3 +57,4 @@ jobs:
             sleep 1
           done
           node test/design.mjs
+          node test/languages.mjs

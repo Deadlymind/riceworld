@@ -1,4 +1,4 @@
-import {copy,pseudo,count,town,mapAlt,zoomLevel} from './i18n.js'
+import {copy,pseudo,changeLanguage,locale,count,town,mapAlt,zoomLevel} from './i18n.js'
 import { atlas } from './atlas.js'
 import { examplePhoto, openPhoto, capture, photo, toggle } from './photos.js'
 import { draft, Conflict } from './storage.js'
@@ -7,16 +7,6 @@ import { maxMarks } from './map-file.js'
 import { collection, download } from './collection.js'
 
 const {draw}=await (modern?import('./new/relief.js'):import('./draw.js'))
-if (pseudo) {
-  const {template}=await (modern?import('./new/studio.js'):import('./page.js'))
-  document.title=copy.page
-  document.body.innerHTML=template
-  for (const meta of document.querySelectorAll('meta[name="description"],meta[name^="twitter:"],meta[property^="og:"]')) {
-    const key=meta.name||meta.getAttribute('property')
-    if (key.endsWith('title')) meta.content=copy.brand
-    else if (key.endsWith('description')||key.endsWith('alt')) meta.content=copy.description
-  }
-}
 const photoError=e=>[copy.cluttered,copy.wrong,copy.large,copy.dimensions].includes(e.message)?e.message:copy.wrong
 const $=selector=>document.querySelector(selector)
 const on=(selector,fn)=>$(selector).addEventListener('click',fn)
@@ -72,7 +62,7 @@ on('#restore',()=>{
 
 // Give a modal its own history entry. Reloading reuses a restored editor entry.
 const dialogs=[]
-let returning=false
+let returning=false, chosen=false
 function show(dialog) {
   if (dialog.open) return
   if (!returning && history.state?.rice!==dialog.id)
@@ -81,6 +71,11 @@ function show(dialog) {
   dialog.showModal()
 }
 window.addEventListener('popstate',()=>{
+  if (chosen) {
+    const url=new URL(location.href)
+    url.searchParams.set('lang',locale)
+    history.replaceState(history.state,'',url)
+  }
   if (returning) {
     returning=false
     const current=dialogs.at(-1)
@@ -420,6 +415,29 @@ render(false)
 if (candidate || editing) edit(candidate?.points||editing,candidate,true)
 else if (history.state?.rice) history.replaceState(null,'')
 mountFrame(copy,{
-  languages:{en:copy.english},
+  ...(pseudo?{languages:{en:copy.english}}:{}),
+  changeLanguage,
   pending:()=>busy || writing>0 || !$('#issue').hidden || !!document.querySelector('dialog[open]')
+})
+
+// Keep the same live inputs, camera track, scroll position and undo stacks.
+// Only generated place labels follow the language. Typed names belong to the map.
+window.addEventListener('loadout-language',({detail:previousWords})=>{
+  chosen=true
+  const oldTitle=world.title
+  const status=['#error','#review','#editIssue','#issue','#fileIssue','#shelfStatus','#status','#editStatus']
+  for (const selector of status) {
+    const el=$(selector)
+    const key=Object.keys(previousWords).find(k=>previousWords[k]===el.textContent)
+    if (key) el.textContent=copy[key]
+  }
+  render(false)
+  if (editor.open && working && $('#editStatus').textContent!==copy.limit) updateMarks(false)
+  if (view.open) $('#level').value=zoomLevel(zoom)
+  document.querySelectorAll('#fields label').forEach((field,i)=>{
+    field.firstChild.textContent=i?town(i):copy.rename
+    const input=field.querySelector('input')
+    if (!i && !state.title && input.value===oldTitle) input.value=world.title
+    if (input.validity.customError) input.setCustomValidity(copy.emptyName)
+  })
 })

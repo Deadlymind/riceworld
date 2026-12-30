@@ -42,6 +42,8 @@ export function collection({$,on,show,error,replace,map,current}) {
     img.src=thumbnail
     info.dir='auto'
     info.textContent=name
+    date.dir=document.documentElement.dir
+    date.dataset.time=time
     date.textContent=savedDate(time)
     info.append(date)
     open.append(img,info)
@@ -63,6 +65,17 @@ export function collection({$,on,show,error,replace,map,current}) {
     row.append(open,remove)
     return row
   }
+  window.addEventListener('loadout-language',()=>{
+    for (const date of document.querySelectorAll('#maps small')) {
+      const open=date.closest('button'),remove=open.nextElementSibling
+      const name=date.parentElement.firstChild.textContent
+      date.dir=document.documentElement.dir
+      date.textContent=savedDate(Number(date.dataset.time))
+      open.ariaLabel=t('openMap',{name})
+      remove.ariaLabel=t('removeMap',{name})
+      remove.textContent=copy.remove
+    }
+  })
   on('#collection',()=>{
     show(shelf)
     shelfAction(()=>{})

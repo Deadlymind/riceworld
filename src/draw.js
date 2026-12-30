@@ -1,5 +1,5 @@
 import { random } from './terrain.js'
-import {copy} from './i18n.js'
+import {copy,labelDirection} from './i18n.js'
 
 import {palettes} from './palettes.js'
 import {engraving,coast} from './engraving.js'
@@ -213,6 +213,7 @@ export function draw(canvas,world,style='atlas',svg=null) {
       shape('M-1 0V-1.8Q0-3 1-1.8V0M-3-4V-3M.5-6V-5M3-3V-2',ink,ink,.6)
     })
     c.textAlign='center'
+    c.direction=labelDirection(label)
     c.font='bold 8.1px Georgia, serif'
     const max=Math.min(72,w*.225)
     town.labelWidth=Math.min(max,c.measureText(label).width)
@@ -246,6 +247,7 @@ export function draw(canvas,world,style='atlas',svg=null) {
     c.fillText(copy.north,0,-26)
   })
   local(w*.5,20,Math.min(1,w/355),()=>{
+    c.direction=labelDirection(title)
     c.font='bold 13px Georgia, serif'
     c.textAlign='center'
     const span=Math.min(85,c.measureText(title).width*.5+9)

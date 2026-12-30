@@ -20,7 +20,7 @@ export function engraving(svg,measure,w,h,family='Georgia, serif') {
     const size=parseFloat(measure.font.match(/[\d.]+px/)[0])
     const width=measure.measureText(value).width
     const text=append('text',{
-      x,y,transform,'font-size':size,'font-family':family,'font-weight':'bold',
+      x,y,transform,direction:api.direction||'ltr','font-size':size,'font-family':family,'font-weight':'bold',
       ...width>max?{textLength:max,lengthAdjust:'spacingAndGlyphs'}:{},
       fill:api.fillStyle,...halo
     })

@@ -1,5 +1,5 @@
 import {random} from '../terrain.js'
-import {copy} from '../i18n.js'
+import {copy,labelDirection} from '../i18n.js'
 import {engraving} from '../engraving.js'
 import {smooth,terrace} from './terraces.js'
 
@@ -61,6 +61,7 @@ export function draw(canvas,world,style='atlas',svg=null) {
   }
   function label(text,x,y,size,max,colour=ink,halo=foam) {
     c.font='bold '+size+'px Arial, sans-serif'
+    c.direction=labelDirection(text)
     c.textAlign='center'
     if(halo) {
       c.lineWidth=size*.31

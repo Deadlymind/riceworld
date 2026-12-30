@@ -1,5 +1,4 @@
-import {html} from '../i18n.js'
-import {preferences,shared,svg,icon} from '../page.js'
+import {html,preferences,shared,svg,icon} from '../page.js'
 
 const maps=svg('<path d="M2 5l7-2 6 2 7-2v16l-7 2-6-2-7 2zM9 3v16m6-14v16"/>')
 const extend=svg('<path d="M9 3H3v6M15 3h6v6M3 15v6h6m6 0h6v-6"/>')
@@ -14,7 +13,7 @@ const emblem=`<svg class="emblem" aria-hidden="true" viewBox="0 0 36 36" fill="c
 export const template=`
   <a class="skip" href="#choose">${html.skip}</a>
   <header>
-    <h1>${emblem}${html.brand}</h1>
+    <h1 lang="en">${emblem}${html.brand}</h1>
     <button id="collection" aria-label="${html.collection}" title="${html.collection}">${maps}${html.collection}</button>
     ${preferences(true)}
   </header>

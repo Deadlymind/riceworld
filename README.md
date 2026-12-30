@@ -16,7 +16,13 @@ Open [RiceWorld on this computer](http://127.0.0.1:4401/). No installation, buil
 
 ## Two designs
 
-The [classic atlas](http://127.0.0.1:4401/?look=classic) opens first. Try the [new relief map](http://127.0.0.1:4401/?look=new) with its own light and dark modes. The button in the header remembers your choice across Loadout apps for a year. Switching back clears that cookie. Opening a preview only sets a temporary preference on this site. The theme is stored locally. Both pages use the same draft, shelf and .riceworld files. The globe offers English at this stage.
+The [classic atlas](http://127.0.0.1:4401/?look=classic) opens first. Try the [new relief map](http://127.0.0.1:4401/?look=new) with its own light and dark modes. The button in the header remembers your choice across Loadout apps for a year. Switching back clears that cookie. Opening a preview only sets a temporary preference on this site. The theme is stored locally. Both pages use the same draft, shelf and .riceworld files. The globe offers 20 languages. It also appears inside the grain editor, place names and saved maps. Switch while editing to keep the current form, unsaved marks and undo history. Changing the language never changes the geography or names you typed.
+
+## Languages
+
+A language in the address, such as [Arabic](http://127.0.0.1:4401/?lang=ar) or [Japanese in the relief view](http://127.0.0.1:4401/?look=new&lang=ja), comes first. Otherwise the app checks the choice saved in this browser, then the browser languages, then English. Only the selected translation is requested. The worker keeps it for offline use alongside English. Arabic and Urdu mirror the controls while maps keep their orientation.
+
+English is in `src/words/en.js`. The other 19 tables are in `locales/`, with additional plural forms where needed. `node tools/pages.mjs` validates all keys and placeholders and checks the default pages. Use `node tools/pages.mjs --write` after editing the templates. The release workflow runs `node tools/pages.mjs --pack` on the runner to give both designs translated pages, missing pages and preview metadata even without JavaScript.
 
 The relief view uses a higher angle on narrow screens so the villages have more room. Layers trace a smoothed elevation grid. The PNG and poster use the current view. Zooming in Explore only changes the preview. Bricolage Grotesque is bundled under its [SIL Open Font License](fonts/bricolage-grotesque.OFL.txt).
 
@@ -50,6 +56,8 @@ The [Publish workflow](../../actions/workflows/publish.yml) runs the proof and u
 [English phrases](src/words/en.js) supply the page, generated HTML and manifest, canvas, print, announcements and error text. Made-up names are deterministic map data. The developer preview at [local pseudo-language](http://127.0.0.1:4401/?lang=zz) brackets labels to expose missed strings. Use a fresh browser profile for this check. Run `node tools/pages.mjs --write` after changing phrases, and `node tools/pages.mjs` to compare the committed static files. No build is needed to use the app.
 
 `node test/files.mjs` checks a mixed-script map round trip, 14 bad file cases and four image sizes. The hosted browser test also covers stale saves, rejected deletion, photo staging, undo, saved copies, file import, four styles, vector geometry, A2 and A3 paper dimensions and the bracketed test language.
+
+The language check takes screenshots of each design and language at 320, 390 and 1440 pixels. It also reopens saved map files, checks exported PNG dimensions and printed labels, and reloads offline in Arabic, Japanese, Russian, German and Hindi.
 
 The hosted Caddy check serves the same site on two temporary local hostnames, exercises the shared cookie and verifies the saved map, theme and offline switch at desktop and phone widths in Chromium, Firefox and WebKit.
 

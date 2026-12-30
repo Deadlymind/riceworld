@@ -1,4 +1,5 @@
-import {html} from './i18n.js'
+// tools/pages.mjs turns these markers into escaped text and live language bindings.
+export const html=new Proxy({},{get:(_,key)=>'{{'+key+'}}'})
 export const svg = (paths) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`
 export const icon = {
   image: svg('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 18 5-5 3 3 5-6 4 5"/>'),
@@ -20,12 +21,13 @@ export const preferences=modern=>`<div id="preferences">
   <label>${globe}<select data-language aria-label="${html.language}"></select></label>
 ${modern?'<button data-theme-toggle aria-label="'+html.nightMode+'">'+moon+sun+'</button>':''}
 </div>`
+const globePicker = `<label class="language-picker">${globe}<select data-language-dialog aria-label="${html.language}"></select></label>`
 const close = `<button type="button" class="close flat" aria-label="${html.close}">${icon.close}</button>`
 export const missing=`<main class="missing"><img src="/icon.svg" width="80" alt=""><h1>${html.missingTitle}</h1><a href="/">${html.goHome}</a></main>`
 const classic=`
     <a class="skip" href="#choose">${html.skip}</a>
     <header>
-      <h1><img src="./icon.svg" alt="">${html.brand}</h1>
+      <h1 lang="en"><img src="./icon.svg" alt="">${html.brand}</h1>
       ${preferences(false)}
       <div class="export">
         <button id="print" class="outline" aria-label="${html.printMap}">${icon.print}<span>${html.print}</span></button>
@@ -98,7 +100,7 @@ export const shared=`
       <p>${html.designCookie}</p>
     </dialog>
     <dialog id="shelf" aria-labelledby="shelfTitle">
-      <div class="heading"><h2 id="shelfTitle">${html.collection}</h2>${close}</div>
+      <div class="heading"><h2 id="shelfTitle">${html.collection}</h2>${globePicker}${close}</div>
       <p>${html.shelfNote}</p>
       <div class="options">
         <button id="keep" class="accent">${html.keep}</button>
@@ -112,7 +114,7 @@ export const shared=`
       <div id="maps"></div>
     </dialog>
     <dialog id="editor" aria-labelledby="editTitle">
-      <div class="heading"><h2 id="editTitle">${html.edit}</h2>${close}</div>
+      <div class="heading"><h2 id="editTitle">${html.edit}</h2>${globePicker}${close}</div>
       <p id="review" class="error" hidden></p>
       <p id="editIssue" class="error" role="alert" hidden></p>
       <p>${html.editNote}</p>
@@ -127,7 +129,7 @@ export const shared=`
       <button class="accent full" id="finish">${html.finish}</button>
     </dialog>
     <dialog id="labels" aria-labelledby="labelTitle">
-      <div class="heading"><h2 id="labelTitle">${html.renamePlaces}</h2>${close}</div>
+      <div class="heading"><h2 id="labelTitle">${html.renamePlaces}</h2>${globePicker}${close}</div>
       <p>${html.limits}</p>
       <form id="rename"><div id="fields"></div><button class="accent full">${html.apply}</button></form>
     </dialog>

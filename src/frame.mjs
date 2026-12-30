@@ -30,7 +30,7 @@ export function shareURL(hash=location.hash) {
   url.hash=hash;
   return url.href;
 }
-export function mountFrame(w,{languages={en:'English'},pending=()=>false}={}) {
+export function mountFrame(w,{languages={"en":"English","fr":"Français","ar":"العربية","tr":"Türkçe","es":"Español","de":"Deutsch","it":"Italiano","pt":"Português","nl":"Nederlands","pl":"Polski","ru":"Русский","uk":"Українська","hi":"हिन्दी","bn":"বাংলা","id":"Bahasa Indonesia","vi":"Tiếng Việt","ja":"日本語","ko":"한국어","zh":"简体中文","ur":"اردو"},changeLanguage,pending=()=>false}={}) {
   const switcher=document.querySelector('[data-switch]');
   const language=document.querySelector('[data-language]');
   const theme=document.querySelector('[data-theme-toggle]');
@@ -42,26 +42,34 @@ export function mountFrame(w,{languages={en:'English'},pending=()=>false}={}) {
       switcher.target=pending()?'_blank':'_self';
     };
     prepare();
-    switcher.title=switcher.ariaLabel=modern?w.classicDesign:w.newDesign;
+    const label=()=>{switcher.title=switcher.ariaLabel=modern?w.classicDesign:w.newDesign;prepare();};
+    label();
+    addEventListener('loadout-language',label);
     switcher.addEventListener('focus',prepare);
     switcher.addEventListener('pointerdown',prepare);
     switcher.addEventListener('click',prepare);
   }
   if(language){
+    language.replaceChildren();
     language.ariaLabel=w.language;
     language.title=w.language;
     for(const [id,name] of Object.entries(languages)){
       const option=new Option(name,id);
       option.lang=id; option.dir='auto'; language.add(option);
     }
-    language.value=document.documentElement.lang;
-    language.onchange=()=>{
-      const url=new URL(location.href);
-      url.searchParams.set('lang',language.value);
-      try{localStorage.setItem('loadout.language',language.value);}catch{}
-      if(pending()) window.open(url.href,'_blank','noopener');
-      else location.replace(url.href);
+    const menus=[language,...document.querySelectorAll('[data-language-dialog]')];
+    const update=()=>{
+      for(const menu of menus){
+        menu.value=document.documentElement.lang;
+        menu.ariaLabel=menu.title=w.language;
+      }
     };
+    for(const menu of menus){
+      if(menu!==language)menu.replaceChildren(...Array.from(language.options,o=>o.cloneNode(true)));
+      menu.onchange=()=>changeLanguage(menu.value).finally(update);
+    }
+    update();
+    addEventListener('loadout-language',update);
   }
   if(theme){
     const system=matchMedia('(prefers-color-scheme:dark)');
@@ -75,6 +83,7 @@ export function mountFrame(w,{languages={en:'English'},pending=()=>false}={}) {
     };
     const apply=()=>set(read()||(system.matches?'dark':'light'));
     apply();
+    addEventListener('loadout-language',()=>{theme.title=theme.ariaLabel=document.documentElement.dataset.theme==='dark'?w.dayMode:w.nightMode;});
     theme.onclick=()=>{
       const next=document.documentElement.dataset.theme==='dark'?'light':'dark';
       try{localStorage.setItem('loadout.theme',next);}catch{}
@@ -92,6 +101,7 @@ export function mountFrame(w,{languages={en:'English'},pending=()=>false}={}) {
     });
     sw.register('/sw.js',{updateViaCache:'none'}).then(()=>sw.ready).then(tell).catch(()=>{});
     addEventListener('pageshow',tell);
+    addEventListener('loadout-language',tell);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)tell();});
   } } catch { /* storage can be disabled */ }
 }

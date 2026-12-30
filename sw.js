@@ -1,5 +1,5 @@
 const prefix='riceworld-'
-const cacheName=prefix+'9'
+const cacheName=prefix+'10'
 const files=[
   "/style.css",
   "/language-start.js",
@@ -79,6 +79,10 @@ async function navigate(request,url,cache) {
     const found=['/','/index.html'].includes(url.pathname);
     const key=(found?'/':'/404.html')+(modern?'?look=new':'');
     const response=await cache.match(key,{ignoreVary:true});
+    if(found && response && ['classic','new','new-kept'].includes(requested)){
+      // A restart can arrive before the page tells us which design opened.
+      await cache.put(preference,new Response(modern?'new':'classic')).catch(()=>{});
+    }
     return found?response:new Response(response.body,{status:404,headers:response.headers});
   }
 }

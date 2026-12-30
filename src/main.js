@@ -1,16 +1,16 @@
 import { en } from './en.js'
 import { atlas } from './atlas.js'
 import { examplePhoto, openPhoto, capture, photo, toggle } from './photos.js'
-import { draft } from './storage.js'
+import { draft, Conflict } from './storage.js'
 import { draw } from './draw.js'
 
-document.title=en.page
-document.body.innerHTML=en.template
+
 const $=selector=>document.querySelector(selector)
 const on=(selector,fn)=>$(selector).addEventListener('click',fn)
 const map=$('#map'), editor=$('#editor'), marks=$('#marks')
 const initialSeed=84
-let state, world, working, history=[], cursor, ready=false
+let state, world, working, edits=[], cursor, ready=false, pending=false, dirty=false
+const previous=[]
 let notice, busy=false, drawId=0
 
 function error(text='') {
@@ -24,16 +24,76 @@ function toast(text) {
   box.textContent=text
   notice=setTimeout(()=>{box.hidden=true},2600)
 }
-function store(value=state) {
-  draft(value).catch(()=>error(en.storage))
+function issue(text='') {
+  for (const el of [$('#issue'),$('#editIssue')]) {
+    el.textContent=text
+    el.hidden=!text
+  }
+}
+async function store(value=state) {
+  try {
+    await draft(value)
+    issue()
+    return true
+  } catch (e) {
+    issue(e instanceof Conflict?en.conflict:value===null?en.failedDelete:en.storage)
+    return false
+  }
+}
+function replace(next,save=true) {
+  if (previous.length>=10) previous.shift()
+  previous.push(state)
+  $('#recovery').hidden=false
+  state=next
+  render(save)
+}
+on('#restore',()=>{
+  if (!previous.length) return
+  error()
+  state=previous.pop()
+  $('#recovery').hidden=!previous.length
+  render()
+  if (!previous.length) $('#edit').focus()
+})
+
+// Give a modal its own history entry. Reloading reuses a restored editor entry.
+const dialogs=[]
+let returning=false
+function show(dialog) {
+  if (dialog.open) return
+  if (!returning && history.state?.rice!==dialog.id)
+    history.pushState({rice:dialog.id},'')
+  dialogs.push(dialog)
+  dialog.showModal()
+}
+window.addEventListener('popstate',()=>{
+  if (returning) {
+    returning=false
+    const current=dialogs.at(-1)
+    if (current?.open && current.id!==history.state?.rice) history.pushState({rice:current.id},'')
+    return
+  }
+  const top=dialogs.at(-1)
+  if (top?.open && top.id!==history.state?.rice) top.close()
+})
+for (const dialog of document.querySelectorAll('dialog')) {
+  dialog.addEventListener('close',()=>{
+    const i=dialogs.indexOf(dialog)
+    if (i>=0) dialogs.splice(i,1)
+    if (history.state?.rice===dialog.id && !returning) {
+      returning=true
+      history.back()
+    }
+  })
 }
 function render(save=true) {
   photo($('#rice'),state,false)
   $('#origin').textContent=state.example?en.sample:en.yours
   $('#again span').textContent=state.example?en.scatter:en.replace
-  $('#again').hidden=!state.example
+
   world=atlas(state)
   draw(map,world)
+  paper()
   map.setAttribute('aria-label',en.mapAlt(world))
   const none=!state.points.length
   for (const el of ['#names','#print','#save','#zoom']) $(el).disabled=none
@@ -62,9 +122,8 @@ async function read(file) {
   error()
   toast(en.loading)
   try {
-    state=await openPhoto(file)
-    render()
-    if (!state.points.length) edit()
+    const next=await openPhoto(file)
+    if (!document.querySelector('dialog[open]')) edit(next.points,next)
   } catch (e) {error(e.message)}
   finally {
     busy=false
@@ -72,6 +131,11 @@ async function read(file) {
     $('#camera').disabled=$('#choose').disabled=false
   }
 }
+window.addEventListener('dragover',e=>e.preventDefault())
+window.addEventListener('drop',e=>{
+  e.preventDefault()
+  if (!document.querySelector('dialog[open]')) read(e.dataTransfer?.files[0])
+})
 on('#choose',()=>$('#file').click())
 $('#file').onchange=e=>{
   read(e.target.files[0])
@@ -89,7 +153,7 @@ video.onloadeddata=()=>{$('#shoot').disabled=!video.videoWidth}
 on('#camera',async()=>{
   error()
   const id=++request
-  lens.showModal()
+  show(lens)
   try {
     const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1600}},audio:false})
     if (!lens.open || id!==request) return stream.getTracks().forEach(t=>t.stop())
@@ -104,54 +168,68 @@ on('#camera',async()=>{
 })
 on('#shoot',()=>{
   try {
-    state=capture(video,video.videoWidth,video.videoHeight)
-    render()
-  } catch (e) {error(e.message)}
-  lens.close()
-  if (!state.points.length) edit()
+    const next=capture(video,video.videoWidth,video.videoHeight)
+    lens.close()
+    history.replaceState({rice:'editor'},'')
+    edit(next.points,next)
+  } catch (e) {error(e.message);lens.close()}
 })
 document.addEventListener('visibilitychange',()=>{
   if (document.hidden && lens.open) lens.close()
 })
 on('#again',()=>{
   error()
-  state=examplePhoto(state.example+1)
-  render()
+  replace(examplePhoto((state.example||initialSeed-1)+1))
 })
-on('#forget',()=>$('#clear').showModal())
-on('#confirm',()=>{
-  $('#clear').close()
+on('#forget',()=>show($('#clear')))
+on('#confirm',async()=>{
+  $('#confirm').disabled=true
   error()
-  state=examplePhoto(initialSeed)
-  store(null)
-  render(false)
-  toast(en.cleared)
+  toast('')
+  const cleared=await store(null)
+  $('#clear').close()
+  if (cleared) {
+    replace(examplePhoto(initialSeed),false)
+    toast(en.cleared)
+  }
+  $('#confirm').disabled=false
 })
 
-// Mark editor. Restore unfinished edits after a reload, including the
-// previous map so closing the dialog can still discard the changes.
+// Opening an unchanged editor does not write. New photos and edits are
+// staged beside the last accepted map so a reload can still be cancelled.
 function updateMarks(save=true) {
   photo(marks,working,cursor)
-  $('#undo').disabled=!history.length
+  $('#undo').disabled=!edits.length
   $('#finish').disabled=!working.points.length
   $('#editStatus').textContent=working.points.length?en.count(working.points.length):en.add
-  if (save) store({...state,editing:working.points})
+  if (save) {
+    dirty=true
+    store(pending?{...state,candidate:working}:{...state,editing:working.points})
+  }
 }
-function edit(points=state.points) {
-  history=[]
+function edit(points=state.points,candidate=null,restoring=false) {
+  edits=[]
   cursor=null
-  working={...state,points}
+  dirty=restoring
+  pending=!!candidate
+  working={...(candidate||state),points}
+  $('#review').hidden=!pending
+  $('#review').textContent=points.length?en.review:en.empty
   $('#enlarge').setAttribute('aria-pressed','false')
   $('#workspace').classList.remove('large')
-  updateMarks()
-  editor.showModal()
+  updateMarks(pending&&!restoring)
+  show(editor)
 }
 on('#edit',()=>edit())
 on('#preview',()=>edit())
-editor.addEventListener('close',()=>store())
+editor.addEventListener('close',()=>{
+  if (dirty) store()
+  working=null
+  edits=[]
+})
 function change(points) {
-  if (history.length>=100) history.shift()
-  history.push(working.points)
+  if (edits.length>=100) edits.shift()
+  edits.push(working.points)
   working.points=points
   updateMarks()
 }
@@ -178,7 +256,7 @@ marks.onkeydown=e=>{
   }
 }
 on('#undo',()=>{
-  working.points=history.pop()
+  working.points=edits.pop()
   updateMarks()
 })
 on('#reset',()=>change(working.original))
@@ -187,10 +265,10 @@ on('#enlarge',e=>{
   e.currentTarget.setAttribute('aria-pressed',String(large))
 })
 on('#finish',()=>{
-  state=working
+  dirty=false
   editor.close()
   error()
-  render()
+  replace(working)
   toast(en.ready)
 })
 
@@ -210,7 +288,7 @@ function rename(focusIndex=0) {
     field.append(input)
     fields.append(field)
   })
-  $('#labels').showModal()
+  show($('#labels'))
   const focus=fields.querySelectorAll('input')[focusIndex]
   focus.focus()
   focus.select()
@@ -219,9 +297,8 @@ on('#names',()=>rename())
 $('#rename').onsubmit=e=>{
   e.preventDefault()
   const [title,...names]=Array.from(document.querySelectorAll('#fields input'),input=>input.value.trim())
-  state={...state,title,names}
   $('#labels').close()
-  render()
+  replace({...state,title,names})
 }
 on('#map',e=>{
   const rect=map.getBoundingClientRect()
@@ -247,7 +324,7 @@ function resize(next) {
   $('#in').disabled=zoom>=4
 }
 function explore() {
-  view.showModal()
+  show(view)
   expanded.append(map)
   map.style.width=expanded.clientWidth+'px'
   resize(expanded.clientWidth<620?2:1.5)
@@ -276,23 +353,34 @@ on('#save',()=>{
     setTimeout(()=>URL.revokeObjectURL(link.href),30000)
   },'image/png')
 })
-on('#print',()=>$('#printer').showModal())
-for (const size of ['a4','letter']) on('#'+size,()=>{
-  $('#printer').close()
-  const style=$('#paper')
+// Keep a full print surface outside all dialogs, independent of zoom.
+function paper(size='a4') {
   const wide=map.width>=map.height
   const [w,h]=size==='a4'?[210,297]:[215.9,279.4]
   const maxHeight=(wide?w:h)-23
-  style.textContent='@page{margin:10mm;size:'+size+' '+(wide?'landscape':'portrait')+'} @media print{#map{max-height:'+maxHeight+'mm}}'
+  $('#paper').textContent='@page{margin:10mm;size:'+size+' '+(wide?'landscape':'portrait')+'} @media print{#sheet{max-height:'+maxHeight+'mm}}'
+}
+window.addEventListener('beforeprint',()=>{
+  const sheet=$('#sheet')
+  sheet.width=map.width
+  sheet.height=map.height
+  sheet.getContext('2d').drawImage(map,0,0)
+})
+window.addEventListener('afterprint',()=>{$('#sheet').width=0})
+on('#print',()=>show($('#printer')))
+for (const size of ['a4','letter']) on('#'+size,()=>{
+  $('#printer').close()
+  paper(size)
   window.print()
 })
 
 let restored
-try {restored=await draft()} catch {error(en.storage)}
+try {restored=await draft()} catch {issue(en.storage)}
 state=restored || examplePhoto(initialSeed)
-const editing=state.editing
+const {editing,candidate}=state
 delete state.editing
+delete state.candidate
 render(false)
-if (editing) edit(editing)
+if (candidate || editing) edit(candidate?.points||editing,candidate,true)
+else if (history.state?.rice) history.replaceState(null,'')
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{})
-

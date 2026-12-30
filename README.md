@@ -14,12 +14,12 @@ Open [RiceWorld on this computer](http://127.0.0.1:4401/). No installation, buil
 
 ## Make a map
 
-- Choose a photo or use the camera. Keep the table dark and even, avoid patterned cloth, and leave space between groups of grains. Use a photo up to 25 MB and 60 megapixels. JPEG, PNG and WebP are the most portable formats.
+- Choose or drop a photo, or use the camera. Check the proposed marks before drawing. Close the editor to keep the last map. Keep the table dark and even, avoid patterned cloth, and leave space between groups of grains. Use a photo up to 25 MB and 60 megapixels. JPEG, PNG and WebP are the most portable formats.
 - Choose **Edit grains**. Tap a ring to remove it or an empty patch to add rice. Use zoom for fine corrections. With the canvas focused, arrow keys move the cursor, Shift moves it faster, and Enter or Space adds or removes a grain. A large pile uses several area markers. The displayed mark count does not try to count grains hidden beneath other grains.
 - Choose **Draw map**, then tap a town or use **Rename places**. **Explore map** enlarges the drawing. Save as a PNG or select A4 or Letter and match the paper size in your print dialog.
 - The same decoded photo and edits give the same geography. Different decoders, image resampling, fonts and color profiles can change pixels between browsers.
 
-The app only asks its own host for static files. Photos, names and markers stay in the browser. One draft, including a reduced photo up to 960 pixels on the long side, is kept in IndexedDB. A new photo replaces it. **Clear draft** removes it. Browser storage can be cleared or evicted, so save a picture you like. The service worker caches the app after the first visit. Camera access and offline caching require a secure context such as localhost or HTTPS. Following a footer link opens the linked site.
+The app only asks its own host for static files. Photos, names and markers stay in the browser. One draft, including a reduced photo up to 960 pixels on the long side, is kept in IndexedDB. A new photo replaces it only after **Draw map**. **Clear draft** removes the stored draft. Undo can recover up to ten changes in the open tab, including Clear. If another tab saved first, save your current map and reload before continuing. Browser storage can be cleared or evicted, so save a picture you like. The service worker caches the app after the first visit. Camera access and offline caching require a secure context such as localhost or HTTPS. Following a footer link opens the linked site.
 
 ## What the proof measures
 
@@ -34,7 +34,7 @@ Run `node test/proof.mjs` to repeat the fixed-seed simulation. It generates 50 s
 
 A flood from the ocean raises terrain in closed basins up to their spill point. The proof independently checks connectivity to the map border, the height of each source and each step of every channel. It also rejects missing rivers. A sparse photo without hills may have no rivers.
 
-The [Publish workflow](../../actions/workflows/publish.yml) runs the proof and uses Playwright on hosted runners to check Chromium, Firefox and WebKit before replacing the static files in the **live** release. It checks responsive layout, photo import, a wrong file, keyboard and pointer edits, recovery after a reload, repeatability, rename, PNG download, print controls and an offline reload. Printing is intercepted in these checks.
+The [Publish workflow](../../actions/workflows/publish.yml) runs the proof and uses Playwright on hosted runners to check Chromium, Firefox and WebKit before replacing the static files in the **live** release. It checks responsive layout, photo import, a wrong file, keyboard and pointer edits, recovery after a reload, repeatability, rename, PNG download, print controls and an offline reload. The tests intercept the print controls in all three engines and check a real one-page PDF from Explore in Chromium.
 
 ## Not tested
 

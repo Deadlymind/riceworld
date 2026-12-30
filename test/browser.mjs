@@ -1,7 +1,8 @@
 // Run in Actions after installing Playwright on the hosted runner.
 import assert from 'node:assert/strict'
 import {chromium,firefox,webkit} from 'playwright'
-import {server} from '../tools/serve.mjs'
+import {serve} from '../tools/serve.mjs'
+const server=serve()
 
 const endpoint='http://127.0.0.1:4401/'
 async function exercise(engine) {
@@ -16,24 +17,43 @@ async function exercise(engine) {
     const ready=()=>page.waitForSelector('body[data-ready="true"]')
     await page.goto(endpoint)
     await ready()
-    for(const width of [390,360,1440]) {
-      await page.setViewportSize({width,height:850})
+    for(const [width,height] of [[320,568],[390,660],[390,844],[360,740],[844,390],[1024,768],[1440,900]]) {
+      await page.setViewportSize({width,height})
+      if (width===844) assert.ok(await page.evaluate(()=>document.querySelector('#map').getBoundingClientRect().bottom<=innerHeight))
+      const small=await page.evaluate(()=>Array.from(document.querySelectorAll('a:not(.skip),button,input')).filter(el=>el.offsetWidth && (el.offsetWidth<44 || el.offsetHeight<44)).map(el=>el.id||el.textContent))
+      assert.deepEqual(small,[])
+      if (width<400) {
+        await page.evaluate(()=>{document.documentElement.style.fontSize='200%'})
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+        await page.evaluate(()=>{document.documentElement.style.fontSize=''})
+      }
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
       await page.click('#zoom')
       await page.click('#in')
       await page.click('#view .close')
       await page.waitForSelector('#mapDock canvas')
     }
+    // Another instance must not overwrite a more recent draft.
+    const stale=await context.newPage()
+    await stale.goto(endpoint)
+    await stale.waitForSelector('body[data-ready]')
     const labels=()=>page.locator('#fields input').evaluateAll(fields=>fields.map(f=>f.value))
     const name=()=>page.getAttribute('#map','aria-label')
     const initial=await name()
     await page.click('#names')
+    assert.match(await page.textContent('#labels'),/32.*18/)
+    assert.ok(await page.locator('#fields input').first().evaluate(el=>el.offsetHeight>=44))
     const before=await labels()
     assert.ok(before.length>=3)
     await page.locator('#fields input').first().fill('Moon Isles')
     await page.locator('#fields input').nth(1).fill('My port')
     await page.click('#rename button')
     assert.match(await name(),/Moon Isles.*My port/)
+    await page.waitForFunction(async()=>(await (await import('/src/storage.js')).draft())?.title==='Moon Isles')
+    await stale.click('#edit')
+    await stale.locator('#marks').press('Enter')
+    await stale.waitForSelector('#editIssue:not([hidden])')
+    await stale.close()
     await page.reload()
     await ready()
     assert.match(await name(),/Moon Isles.*My port/)
@@ -43,11 +63,50 @@ async function exercise(engine) {
 
     // Use the rendered source photo as a file. Detect it twice to catch
     // changes caused by the clock, a previous map or a random seed.
+    await page.click('#edit')
+    await page.evaluate(()=>history.back())
+    await page.waitForSelector('#editor',{state:'hidden'})
+    assert.equal(page.url(),endpoint)
+    await page.evaluate(()=>{
+      const data=new DataTransfer()
+      data.items.add(new File(['bad'],'oops.txt'))
+      window.dispatchEvent(new DragEvent('drop',{dataTransfer:data,cancelable:true}))
+    })
+    await page.waitForSelector('#error:not([hidden])')
+    const blank=await page.evaluate(()=>{
+      const c=document.createElement('canvas')
+      c.width=640; c.height=480
+      c.getContext('2d').fillRect(0,0,640,480)
+      return c.toDataURL().split(',')[1]
+    })
+    await page.setInputFiles('#file',{name:'empty.png',mimeType:'image/png',buffer:Buffer.from(blank,'base64')})
+    await page.waitForSelector('#editor[open]')
+    assert.ok(await page.isDisabled('#finish'))
+    await page.waitForFunction(async()=>(await (await import('/src/storage.js')).draft())?.candidate?.width===640)
+    await page.reload()
+    await ready()
+    await page.click('#editor .close')
+    assert.match(await name(),/Moon Isles.*My port/)
+    await page.click('#again')
+    await page.click('#again')
+    await page.click('#restore')
+    await page.click('#restore')
+    assert.match(await name(),/Moon Isles.*My port/)
+    await page.evaluate(()=>{IDBObjectStore.prototype.delete=()=>{throw Error('blocked')}})
+    await page.click('#forget')
+    await page.click('#confirm')
+    await page.waitForSelector('#issue:not([hidden])')
+    assert.match(await name(),/Moon Isles.*My port/)
+    await page.reload()
+    await ready()
+    assert.match(await name(),/Moon Isles.*My port/)
     const pixels=await page.evaluate(()=>document.querySelector('#rice').toDataURL('image/png').split(',')[1])
     const file={name:'rice.png',mimeType:'image/png',buffer:Buffer.from(pixels,'base64')}
     await page.setInputFiles('#file',{name:'oops.txt',mimeType:'text/plain',buffer:Buffer.from('bad')})
     await page.waitForSelector('#error:not([hidden])')
     await page.setInputFiles('#file',file)
+    await page.waitForSelector('#review:not([hidden])')
+    await page.click('#finish')
     await page.locator('#origin').filter({hasText:'Your photo'}).waitFor()
     assert.equal(await name(),initial)
     await page.click('#edit')
@@ -74,8 +133,18 @@ async function exercise(engine) {
     const editedName=await name()
     assert.notEqual(editedName,initial)
     await page.setInputFiles('#file',file)
+    await page.waitForSelector('#review:not([hidden])')
+    await page.click('#finish')
     await page.waitForFunction(v=>document.querySelector('#map').getAttribute('aria-label')===v,initial)
 
+    await page.click('#zoom')
+    await page.click('#in')
+    if (engine===chromium) {
+      const pdf=await page.pdf({preferCSSPageSize:true})
+      assert.ok(pdf.length>50000)
+      assert.equal((pdf.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,1)
+    }
+    await page.click('#view .close')
     const download=page.waitForEvent('download')
     await page.click('#save')
     const png=await download
@@ -95,7 +164,15 @@ async function exercise(engine) {
     assert.equal(await name(),initial)
     await page.click('#forget')
     await page.click('#confirm')
-    assert.equal(await page.textContent('#origin'),'Generated example')
+    await page.locator('#origin').filter({hasText:'Generated example'}).waitFor()
+    await page.click('#restore')
+    assert.equal(await page.textContent('#origin'),'Your photo')
+    const plain=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:660}})
+    const still=await plain.newPage()
+    await still.goto(endpoint)
+    await still.waitForSelector('#canvasWrap img.still')
+    await still.waitForSelector('#choose')
+    await plain.close()
     assert.deepEqual(errors,[])
     console.log(engine.name(),'passed')
   } finally {await browser.close()}

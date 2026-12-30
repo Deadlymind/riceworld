@@ -19,6 +19,7 @@ export const en = {
   page:'RiceWorld · Turn rice into a fantasy map',
   missing:'<main class="missing"><img src="/icon.svg" width="80" alt=""><h1>Off the map</h1><a href="/">Back to RiceWorld</a></main>',
   template:`
+    <a class="skip" href="#choose">Skip to photo</a>
     <header>
       <h1><img src="./icon.svg" alt="">RiceWorld</h1>
       <div class="export">
@@ -29,7 +30,7 @@ export const en = {
     <main>
       <section class="chart" aria-label="Fantasy map">
         <div id="mapDock">
-          <div id="canvasWrap"><canvas id="map" role="img" aria-label="Fantasy map"></canvas></div>
+          <div id="canvasWrap"><img class="still" width="672" height="448" src="/map.webp" alt="Generated example map" fetchpriority="high"><canvas id="map" role="img" aria-label="Fantasy map"></canvas></div>
         </div>
         <div class="mapbar">
           <button id="names" class="flat">${icon.edit}Rename places</button>
@@ -39,31 +40,37 @@ export const en = {
       <section class="panel" aria-label="Rice photo">
         <div class="intro">
           <h2>Scatter some rice</h2>
-          <p>Use a dark table. Take a photo from above to make your own map.</p>
+          <p>Take a photo from above on a plain dark table. Choose or drop it here to make a map.</p>
         </div>
         <div class="import">
           <input hidden id="file" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif">
           <button id="choose" class="paper">${icon.image}Choose photo</button>
           <button id="camera" class="outline">${icon.camera}Camera</button>
         </div>
+        <p id="issue" class="error" role="alert" hidden></p>
         <p id="error" class="error" role="alert" hidden></p>
         <div class="sample">
-          <button id="preview" aria-label="Edit grains on the photo"><canvas id="rice"></canvas></button>
+          <button id="preview" aria-label="Edit grains on the photo"><img class="still" width="330" height="220" src="/rice.webp" alt="Generated rice"><canvas id="rice"></canvas></button>
           <div class="caption">
-            <small id="origin"></small>
-            <button class="flat" id="again">${icon.toss}<span></span></button>
+            <small id="origin">Generated example</small>
+            <button class="flat" id="again">${icon.toss}<span>Toss again</span></button>
           </div>
         </div>
         <button class="outline" id="edit">${icon.edit}Edit grains</button>
       </section>
     </main>
+    <div id="recovery" hidden><button class="outline" id="restore">Undo map change</button></div>
     <footer>
       <p>${icon.lock}<span>Only app files come from this site. Your photo and edits stay in this browser. <button id="forget" class="link">Clear draft</button></span></p>
       <nav><a href="https://github.com/Deadlymind/riceworld">GitHub</a><a href="https://deadlymind.com/en/loadout">More tools ↗</a></nav>
     </footer>
+    <canvas id="sheet"></canvas>
+    <noscript>Turn on JavaScript to edit a map.</noscript>
     <span id="status" role="status" hidden></span>
     <dialog id="editor" aria-labelledby="editTitle">
       <div class="heading"><h2 id="editTitle">Edit grains</h2>${close}</div>
+      <p id="review" class="error" hidden></p>
+      <p id="editIssue" class="error" role="alert" hidden></p>
       <p>Tap a ring to remove it or a bare spot to add rice. A large ring marks part of a heap.</p>
       <div id="workspace"><canvas tabindex="0" role="application" aria-label="Edit rice. Arrow keys move, Shift moves faster, Enter or Space toggles a grain." id="marks"></canvas></div>
       <div class="options">
@@ -77,6 +84,7 @@ export const en = {
     </dialog>
     <dialog id="labels" aria-labelledby="labelTitle">
       <div class="heading"><h2 id="labelTitle">Rename places</h2>${close}</div>
+      <p>Up to 32 characters for the title and 18 for each town.</p>
       <form id="rename"><div id="fields"></div><button class="accent full">Apply names</button></form>
     </dialog>
     <dialog id="view" aria-labelledby="viewTitle">
@@ -101,7 +109,7 @@ export const en = {
     </dialog>
     <dialog id="clear" aria-labelledby="clearTitle">
       <div class="heading"><h2 id="clearTitle">Clear draft?</h2>${close}</div>
-      <p>This removes your photo, marks and names from this browser and loads the example.</p>
+      <p>This removes your photo, marks and names from this browser and loads the example. Undo is available until you leave this page.</p>
       <button class="accent full" id="confirm">Clear draft</button>
     </dialog>`,
   wrong:'Choose a readable photo, such as a JPEG, PNG or WebP.',
@@ -114,6 +122,9 @@ export const en = {
   rename:'Map title',
   town:i=>'Town '+(i+1),
   camera:'Camera unavailable. Allow access on a secure connection or choose a photo instead.',
+  review:'Check the marks before drawing. Patterns and shadows can look like rice. Close to keep your previous map.',
+  conflict:'Another tab saved a newer draft. Save your map as a file, then reload to see the latest draft.',
+  failedDelete:'Could not clear this draft. Your map is still open.',
   storage:'Could not save a draft in this browser. Save the map before leaving.',
   sample:'Generated example',
   yours:'Your photo',
@@ -127,4 +138,3 @@ export const en = {
   cleared:'Draft cleared.',
   ready:'Map drawn.'
 }
-

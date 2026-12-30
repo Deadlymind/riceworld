@@ -30,6 +30,7 @@ jobs:
             node --input-type=module --check < "$file" || { echo "Broken: $file"; exit 1; }
           done
           node --check sw.js
+          node tools/pages.mjs
 
       - name: Check grain detection and river drainage
         run: node test/proof.mjs

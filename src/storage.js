@@ -52,3 +52,34 @@ export async function draft(value) {
     tx.onabort=tx.onerror=()=>reject(tx.error)
   })
 }
+
+// Each shelf entry has a small preview and a separate full record.
+// List only previews. Commit or remove both halves together.
+async function shelf(action,entry) {
+  const db=await storage
+  return new Promise((resolve,reject)=>{
+    const write=action==='save'||action==='delete'
+    const tx=db.transaction('atlas',write?'readwrite':'readonly')
+    const store=tx.objectStore('atlas')
+    let request
+    try {
+      if (action==='list') request=store.getAll(IDBKeyRange.bound('card:','card:\uffff'))
+      if (action==='open') request=store.get('map:'+entry)
+      if (action==='save') {
+        store.add(entry.card,'card:'+entry.card.id)
+        store.add(entry.map,'map:'+entry.card.id)
+      }
+      if (action==='delete') {
+        request=store.get('map:'+entry)
+        store.delete('card:'+entry)
+        store.delete('map:'+entry)
+      }
+    } catch(e){tx.abort();reject(e)}
+    tx.oncomplete=()=>resolve(request?.result)
+    tx.onabort=tx.onerror=()=>reject(tx.error)
+  })
+}
+export const listMaps=()=>shelf('list')
+export const getMap=id=>shelf('open',id)
+export const saveMap=entry=>shelf('save',entry)
+export const deleteMap=id=>shelf('delete',id)

@@ -5,6 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#171a19">
 <title>RiceWorld · Turn rice into a fantasy map</title>
+<meta name="description" content="Turn a photo of scattered rice into a fantasy map.">
+<link rel="canonical" href="https://riceworld.deadlymind.com/">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://riceworld.deadlymind.com/">
+<meta property="og:title" content="RiceWorld">
+<meta property="og:description" content="Turn a photo of scattered rice into a fantasy map.">
+<meta property="og:image" content="https://riceworld.deadlymind.com/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Turn a photo of scattered rice into a fantasy map.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="RiceWorld">
+<meta name="twitter:description" content="Turn a photo of scattered rice into a fantasy map.">
+<meta name="twitter:image" content="https://riceworld.deadlymind.com/share.png">
+<meta name="twitter:image:alt" content="Turn a photo of scattered rice into a fantasy map.">
 <link rel="icon" href="/icon.svg">
 <link rel="stylesheet" href="/style.css">
 <style id="paper"></style>
@@ -14,6 +31,7 @@
     <a class="skip" href="#choose">Skip to photo</a>
     <header>
       <h1><img src="./icon.svg" alt="">RiceWorld</h1>
+      <div id="preferences"></div>
       <div class="export">
         <button id="print" class="outline" aria-label="Print map"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6zM17 10.5h1"/></svg><span>Print</span></button>
         <button id="save" class="accent"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Save map</button>
@@ -27,6 +45,13 @@
         <div class="mapbar">
           <button id="names" class="flat"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L17 3q1-1 2 0l2 2q1 1 0 2L9 19zM15 5l4 4"/></svg>Rename places</button>
           <button id="zoom" class="flat"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg>Explore map</button>
+        </div>
+        <div class="styles">
+          <select id="style" aria-label="Map style">
+            <option value="atlas">Atlas</option><option value="parchment">Old parchment</option>
+            <option value="chart">Sea chart</option><option value="winter">Winter</option>
+          </select>
+          <button class="outline" id="collection">My maps</button>
         </div>
       </section>
       <section class="panel" aria-label="Rice photo">
@@ -53,12 +78,42 @@
     </main>
     <div id="recovery" hidden><button class="outline" id="restore">Undo map change</button></div>
     <footer>
-      <p><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg><span>Only app files come from this site. Your photo and edits stay in this browser. <button id="forget" class="link">Clear draft</button></span></p>
-      <nav><a href="https://github.com/Deadlymind/riceworld">GitHub</a><a href="https://deadlymind.com/en/loadout">More tools ↗</a></nav>
+      <p><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg><span>Photos and edits stay in this browser. <button id="forget" class="link">Clear draft</button></span></p>
+      <nav><button id="guide" class="flat">How it works</button><button id="privacy" class="flat">Privacy</button><a href="https://github.com/Deadlymind/riceworld">GitHub</a><a href="https://deadlymind.com/en/loadout">Loadout</a></nav>
     </footer>
-    <canvas id="sheet"></canvas>
+    <div id="sheet"><canvas></canvas><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg></div>
     <noscript>Turn on JavaScript to edit a map.</noscript>
     <span id="status" role="status" hidden></span>
+    <dialog id="help" aria-labelledby="helpTitle">
+      <div class="heading"><h2 id="helpTitle">How it works</h2><button type="button" class="close flat" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14m0-14L5 19"/></svg></button></div>
+      <ol>
+        <li>Scatter white rice on a dark table. Take a photo from above without shadows.</li>
+        <li>Tap to add or remove grains. Draw the map when the marks look right.</li>
+        <li>Heaps make mountains and the gaps become sea. Try a style or rename the towns.</li>
+        <li>Save a picture or print a poster. Open My maps to keep an editable copy.</li>
+      </ol>
+    </dialog>
+    <dialog id="promise" aria-labelledby="privacyTitle">
+      <div class="heading"><h2 id="privacyTitle">Privacy</h2><button type="button" class="close flat" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14m0-14L5 19"/></svg></button></div>
+      <p>Only app files come from this site. Photos, names and camera frames stay on this device. The camera starts only when you ask.</p>
+      <p>This browser keeps a draft and your saved maps. Clear draft leaves the shelf intact. Remove those copies in My maps.</p>
+      <p>A map file includes the reduced photo and names. Share it only with people you trust.</p>
+      <p>GitHub and Loadout receive a request only if you follow their links.</p>
+    </dialog>
+    <dialog id="shelf" aria-labelledby="shelfTitle">
+      <div class="heading"><h2 id="shelfTitle">My maps</h2><button type="button" class="close flat" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14m0-14L5 19"/></svg></button></div>
+      <p>Keep a copy here or save a file with the photo, marks and names. Browser storage can be cleared.</p>
+      <div class="options">
+        <button id="keep" class="accent">Keep a copy</button>
+        <button id="pack" class="outline">Save file</button>
+        <button id="unpack" class="outline">Open file</button>
+        <input type="file" id="project" accept=".riceworld" hidden>
+      </div>
+      <p id="fileIssue" role="alert" class="error" hidden></p>
+      <div id="shelfStatus" role="status"></div>
+      <button id="recover" class="flat" hidden>Undo removal</button>
+      <div id="maps"></div>
+    </dialog>
     <dialog id="editor" aria-labelledby="editTitle">
       <div class="heading"><h2 id="editTitle">Edit grains</h2><button type="button" class="close flat" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14m0-14L5 19"/></svg></button></div>
       <p id="review" class="error" hidden></p>
@@ -91,7 +146,7 @@
     <dialog id="printer" aria-labelledby="paperTitle">
       <div class="heading"><h2 id="paperTitle">Print map</h2><button type="button" class="close flat" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14m0-14L5 19"/></svg></button></div>
       <p>Match this sheet size in your print settings and turn off headers and footers.</p>
-      <div class="options"><button id="a4" class="paper">A4</button><button id="letter" class="paper">Letter</button></div>
+      <div class="options"><button id="a4" class="paper">A4</button><button id="letter" class="paper">Letter</button><button id="a3" class="paper">A3</button><button id="a2" class="paper">A2</button></div>
     </dialog>
     <dialog id="lens" aria-labelledby="lensTitle">
       <div class="heading"><h2 id="lensTitle">Take a photo</h2><button type="button" class="close flat" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14m0-14L5 19"/></svg></button></div>

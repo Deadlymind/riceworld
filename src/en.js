@@ -16,12 +16,15 @@ export const en = {
   ends: ['wick','bay','mere','brook','wood','fell','haven','holm','ford','wall','dale','crest','harbor','marsh','port','well','keep','mont','stone'],
   title: name=>'The Isles of '+name,
   north:'N',
+  brand:'RiceWorld',
+  description:'Turn a photo of scattered rice into a fantasy map.',
   page:'RiceWorld · Turn rice into a fantasy map',
   missing:'<main class="missing"><img src="/icon.svg" width="80" alt=""><h1>Off the map</h1><a href="/">Back to RiceWorld</a></main>',
   template:`
     <a class="skip" href="#choose">Skip to photo</a>
     <header>
       <h1><img src="./icon.svg" alt="">RiceWorld</h1>
+      <div id="preferences"></div>
       <div class="export">
         <button id="print" class="outline" aria-label="Print map">${icon.print}<span>Print</span></button>
         <button id="save" class="accent">${icon.download}Save map</button>
@@ -35,6 +38,13 @@ export const en = {
         <div class="mapbar">
           <button id="names" class="flat">${icon.edit}Rename places</button>
           <button id="zoom" class="flat">${icon.zoom}Explore map</button>
+        </div>
+        <div class="styles">
+          <select id="style" aria-label="Map style">
+            <option value="atlas">Atlas</option><option value="parchment">Old parchment</option>
+            <option value="chart">Sea chart</option><option value="winter">Winter</option>
+          </select>
+          <button class="outline" id="collection">My maps</button>
         </div>
       </section>
       <section class="panel" aria-label="Rice photo">
@@ -61,12 +71,42 @@ export const en = {
     </main>
     <div id="recovery" hidden><button class="outline" id="restore">Undo map change</button></div>
     <footer>
-      <p>${icon.lock}<span>Only app files come from this site. Your photo and edits stay in this browser. <button id="forget" class="link">Clear draft</button></span></p>
-      <nav><a href="https://github.com/Deadlymind/riceworld">GitHub</a><a href="https://deadlymind.com/en/loadout">More tools ↗</a></nav>
+      <p>${icon.lock}<span>Photos and edits stay in this browser. <button id="forget" class="link">Clear draft</button></span></p>
+      <nav><button id="guide" class="flat">How it works</button><button id="privacy" class="flat">Privacy</button><a href="https://github.com/Deadlymind/riceworld">GitHub</a><a href="https://deadlymind.com/en/loadout">Loadout</a></nav>
     </footer>
-    <canvas id="sheet"></canvas>
+    <div id="sheet"><canvas></canvas><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg></div>
     <noscript>Turn on JavaScript to edit a map.</noscript>
     <span id="status" role="status" hidden></span>
+    <dialog id="help" aria-labelledby="helpTitle">
+      <div class="heading"><h2 id="helpTitle">How it works</h2>${close}</div>
+      <ol>
+        <li>Scatter white rice on a dark table. Take a photo from above without shadows.</li>
+        <li>Tap to add or remove grains. Draw the map when the marks look right.</li>
+        <li>Heaps make mountains and the gaps become sea. Try a style or rename the towns.</li>
+        <li>Save a picture or print a poster. Open My maps to keep an editable copy.</li>
+      </ol>
+    </dialog>
+    <dialog id="promise" aria-labelledby="privacyTitle">
+      <div class="heading"><h2 id="privacyTitle">Privacy</h2>${close}</div>
+      <p>Only app files come from this site. Photos, names and camera frames stay on this device. The camera starts only when you ask.</p>
+      <p>This browser keeps a draft and your saved maps. Clear draft leaves the shelf intact. Remove those copies in My maps.</p>
+      <p>A map file includes the reduced photo and names. Share it only with people you trust.</p>
+      <p>GitHub and Loadout receive a request only if you follow their links.</p>
+    </dialog>
+    <dialog id="shelf" aria-labelledby="shelfTitle">
+      <div class="heading"><h2 id="shelfTitle">My maps</h2>${close}</div>
+      <p>Keep a copy here or save a file with the photo, marks and names. Browser storage can be cleared.</p>
+      <div class="options">
+        <button id="keep" class="accent">Keep a copy</button>
+        <button id="pack" class="outline">Save file</button>
+        <button id="unpack" class="outline">Open file</button>
+        <input type="file" id="project" accept=".riceworld" hidden>
+      </div>
+      <p id="fileIssue" role="alert" class="error" hidden></p>
+      <div id="shelfStatus" role="status"></div>
+      <button id="recover" class="flat" hidden>Undo removal</button>
+      <div id="maps"></div>
+    </dialog>
     <dialog id="editor" aria-labelledby="editTitle">
       <div class="heading"><h2 id="editTitle">Edit grains</h2>${close}</div>
       <p id="review" class="error" hidden></p>
@@ -99,7 +139,7 @@ export const en = {
     <dialog id="printer" aria-labelledby="paperTitle">
       <div class="heading"><h2 id="paperTitle">Print map</h2>${close}</div>
       <p>Match this sheet size in your print settings and turn off headers and footers.</p>
-      <div class="options"><button id="a4" class="paper">A4</button><button id="letter" class="paper">Letter</button></div>
+      <div class="options"><button id="a4" class="paper">A4</button><button id="letter" class="paper">Letter</button><button id="a3" class="paper">A3</button><button id="a2" class="paper">A2</button></div>
     </dialog>
     <dialog id="lens" aria-labelledby="lensTitle">
       <div class="heading"><h2 id="lensTitle">Take a photo</h2>${close}</div>
@@ -112,6 +152,14 @@ export const en = {
       <p>This removes your photo, marks and names from this browser and loads the example. Undo is available until you leave this page.</p>
       <button class="accent full" id="confirm">Clear draft</button>
     </dialog>`,
+  badMap:'Choose a complete .riceworld map file.',
+  unavailable:'Could not use the shelf. Your current map is still open. Try saving a file.',
+  remove:'Remove',
+  removed:'Map removed.',
+  saved:'Copy saved.',
+  recovered:'Map restored.',
+  noMaps:'No maps on this shelf yet.',
+  limit:'The map is full. Remove a mark to add another.',
   wrong:'Choose a readable photo, such as a JPEG, PNG or WebP.',
   large:'This file is over 25 MB. Choose a smaller photo.',
   dimensions:'Choose a photo up to 60 megapixels without an extreme panorama.',

@@ -1,5 +1,7 @@
 # RiceWorld
 
+[Open RiceWorld](https://riceworld.deadlymind.com/)
+
 Scatter white rice on dark cloth, take a picture from above, and turn it into a fantasy atlas. The browser finds grains, clusters them into terrain and draws a coastline, forests, mountain ranges, rivers and named towns. The initial photo is a drawing made by the program.
 
 ## Start
@@ -16,10 +18,11 @@ Open [RiceWorld on this computer](http://127.0.0.1:4401/). No installation, buil
 
 - Choose or drop a photo, or use the camera. Check the proposed marks before drawing. Close the editor to keep the last map. Keep the table dark and even, avoid patterned cloth, and leave space between groups of grains. Use a photo up to 25 MB and 60 megapixels. JPEG, PNG and WebP are the most portable formats.
 - Choose **Edit grains**. Tap a ring to remove it or an empty patch to add rice. Use zoom for fine corrections. With the canvas focused, arrow keys move the cursor, Shift moves it faster, and Enter or Space adds or removes a grain. A large pile uses several area markers. The displayed mark count does not try to count grains hidden beneath other grains.
-- Choose **Draw map**, then tap a town or use **Rename places**. **Explore map** enlarges the drawing. Save as a PNG or select A4 or Letter and match the paper size in your print dialog.
+- Choose **Draw map**, then tap a town or use **Rename places**. **Explore map** enlarges the drawing. Try **Atlas**, **Old parchment**, **Sea chart** or **Winter** without changing the geography. Save a PNG or choose A4, Letter, A3 or A2 and match the paper size in the print dialog. The poster overlays SVG shorelines, symbols, rivers and names on a shaded raster. Use 100% scale and disable headers and footers.
+- **My maps** can keep several snapshots. Click a preview to reopen it. Undo removal works until you leave the page. Clear draft leaves these copies alone. **Save file** exports a versioned .riceworld file including the reduced RGBA photo, original and edited marks, names and style. **Open file** or dropping the file restores it. Keep a backup if your browser may clear saved data.
 - The same decoded photo and edits give the same geography. Different decoders, image resampling, fonts and color profiles can change pixels between browsers.
 
-The app only asks its own host for static files. Photos, names and markers stay in the browser. One draft, including a reduced photo up to 960 pixels on the long side, is kept in IndexedDB. A new photo replaces it only after **Draw map**. **Clear draft** removes the stored draft. Undo can recover up to ten changes in the open tab, including Clear. If another tab saved first, save your current map and reload before continuing. Browser storage can be cleared or evicted, so save a picture you like. The service worker caches the app after the first visit. Camera access and offline caching require a secure context such as localhost or HTTPS. Following a footer link opens the linked site.
+The app only asks its own host for static files. Photos, names and markers stay in the browser. A draft, including a reduced photo up to 960 pixels on the long side, is kept in IndexedDB. A new photo replaces it only after **Draw map**. **Clear draft** removes the stored draft. Undo can recover up to ten changes in the open tab, including Clear. If another tab saved first, save your current map and reload before continuing. Browser storage can be cleared or evicted, so save a picture you like. The service worker caches the app after the first visit. Camera access and offline caching require a secure context such as localhost or HTTPS. Following a footer link opens the linked site.
 
 ## What the proof measures
 
@@ -38,4 +41,4 @@ The [Publish workflow](../../actions/workflows/publish.yml) runs the proof and u
 
 ## Not tested
 
-Real rice on a table, a physical phone camera on HTTPS, physical A4 and Letter output, and all possible lighting, device and file combinations remain untested. Dense heaps cannot be separated into reliable individual counts. Broken lighting, bright patterns and transparent surfaces can require manual correction.
+Real rice on a table, a physical phone camera on HTTPS, physical A4, Letter, A3 and A2 output, and all possible lighting, device and file combinations remain untested. Dense heaps cannot be separated into reliable individual counts. Broken lighting, bright patterns and transparent surfaces can require manual correction.

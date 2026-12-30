@@ -1,6 +1,7 @@
 // Run in Actions after installing Playwright on the hosted runner.
 import assert from 'node:assert/strict'
 import {chromium,firefox,webkit} from 'playwright'
+import {readFile} from 'node:fs/promises'
 import {serve} from '../tools/serve.mjs'
 const server=serve()
 
@@ -100,6 +101,54 @@ async function exercise(engine) {
     await page.reload()
     await ready()
     assert.match(await name(),/Moon Isles.*My port/)
+    for(const [launcher,dialog] of [['guide','help'],['privacy','promise']]){
+      await page.click('#'+launcher)
+      await page.waitForSelector('#'+dialog+'[open]')
+      await page.keyboard.press('Escape')
+    }
+    const originalTitle=await name(), samples=new Set()
+    const styled=()=>page.evaluate(()=>document.getElementById('map').getContext('2d').getImageData(300,300,3,3).data.join(','))
+    samples.add(await styled())
+    for(const choice of ['parchment','chart','winter']){
+      await page.selectOption('#style',choice)
+      samples.add(await styled())
+      assert.equal(await name(),originalTitle)
+      if(choice!=='chart'){
+        await page.click('#collection')
+        await page.waitForSelector('#shelf:not([aria-busy])')
+        await page.click('#keep')
+        await page.waitForSelector('#shelf:not([aria-busy])')
+        await page.click('#shelf .close')
+      }
+    }
+    assert.equal(samples.size,4)
+    await page.reload()
+    await ready()
+    assert.equal(await page.inputValue('#style'),'winter')
+    await page.click('#collection')
+    await page.waitForSelector('#maps>div:nth-child(2)')
+    await page.click('#maps .flat')
+    await page.waitForSelector('#maps>div:nth-child(2)',{state:'detached'})
+    await page.click('#recover')
+    await page.waitForSelector('#maps>div:nth-child(2)')
+    const project=page.waitForEvent('download')
+    await page.click('#pack')
+    const saved=await project
+    const bytes=await readFile(await saved.path())
+    assert.ok(bytes.length>960*640*4)
+    await page.click('#maps>div:last-child button:first-child')
+    await page.waitForSelector('#shelf',{state:'hidden'})
+    assert.equal(await page.inputValue('#style'),'parchment')
+    await page.click('#collection')
+    const send=buffer=>page.setInputFiles('#project',{name:'map.riceworld',mimeType:'application/octet-stream',buffer})
+    await send(bytes.subarray(0,-1))
+    await page.waitForSelector('#fileIssue:not([hidden])')
+    assert.equal(await page.inputValue('#style'),'parchment')
+    await send(bytes)
+    await page.waitForSelector('#shelf',{state:'hidden'})
+    assert.equal(await page.inputValue('#style'),'winter')
+    assert.equal(await name(),originalTitle)
+    await page.selectOption('#style','atlas')
     const pixels=await page.evaluate(()=>document.querySelector('#rice').toDataURL('image/png').split(',')[1])
     const file={name:'rice.png',mimeType:'image/png',buffer:Buffer.from(pixels,'base64')}
     await page.setInputFiles('#file',{name:'oops.txt',mimeType:'text/plain',buffer:Buffer.from('bad')})
@@ -151,12 +200,27 @@ async function exercise(engine) {
     assert.equal(png.suggestedFilename(),'RiceWorld.png')
     assert.equal(await png.failure(),null)
     await page.evaluate(()=>{window.print=()=>{window.printed=true}})
-    for (const size of ['a4','letter']) {
+    for (const [size,dimensions] of Object.entries({a4:[297,210],letter:[279.4,215.9],a3:[420,297],a2:[594,420]})) {
       await page.click('#print')
       await page.click('#'+size)
       assert.ok(await page.evaluate(()=>window.printed))
-      assert.ok((await page.textContent('#paper')).includes(size))
+      assert.ok((await page.textContent('#paper')).includes(dimensions.join('mm ')+'mm'))
+      if (engine===chromium && ['a2','a3'].includes(size)) {
+        const pdf=(await page.pdf({preferCSSPageSize:true})).toString('latin1')
+        assert.equal((pdf.match(/\/Type \/Page\b/g)||[]).length,1)
+        const box=pdf.match(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/)
+        dimensions.forEach((mm,i)=>assert.ok(Math.abs(Number(box[i+1])*25.4/72-mm)<.5))
+      }
     }
+    const vectors=await page.evaluate(()=>{
+      window.dispatchEvent(new Event('beforeprint'))
+      const svg=document.querySelector('#sheet svg')
+      const count=[svg.querySelectorAll('path').length,svg.querySelectorAll('text').length]
+      window.dispatchEvent(new Event('afterprint'))
+      return count
+    })
+    assert.ok(vectors[0]>100 && vectors[1]>=3)
+
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
     await context.setOffline(true)
     await page.reload()

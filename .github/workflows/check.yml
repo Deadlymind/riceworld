@@ -31,6 +31,7 @@ jobs:
           done
           node --check sw.js
           node tools/pages.mjs
+          node test/files.mjs
 
       - name: Check grain detection and river drainage
         run: node test/proof.mjs

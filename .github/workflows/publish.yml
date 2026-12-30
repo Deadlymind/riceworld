@@ -31,6 +31,7 @@ jobs:
           done
           node --check sw.js
           node tools/pages.mjs
+          node test/files.mjs
 
       - name: Check grain detection and river drainage
         run: node test/proof.mjs
@@ -44,7 +45,7 @@ jobs:
       - name: Pack the app
         run: |
           mkdir site
-          cp -r index.html 404.html style.css *.webp icon.svg sw.js src site
+          cp -r index.html 404.html style.css *.webp *.png app.webmanifest icon.svg sw.js src site
           tar -czf site.tar.gz -C site $(ls site)
           sha256sum site.tar.gz | cut -d' ' -f1 > site.sha256
 

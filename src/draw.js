@@ -1,18 +1,22 @@
 import { random } from './terrain.js'
 import { en } from './en.js'
 
-const ink='#3c3324', paper='#fff0c8', brass='#c29551', red='#ab4226'
+import {palettes} from './palettes.js'
+import {engraving,coast} from './engraving.js'
 
-// Canvas units follow the elevation grid. The PNG and printed map use
-// the same six pixels per cell as the screen preview.
-export function draw(canvas,world) {
+// The terrain grid and the seeded symbol placement are shared by every style.
+export function draw(canvas,world,style='atlas',svg=null) {
+  const {ink,paper,brass,red,grid,wave,river,forest,tree:needles,light,shadow,trim}=palettes[style]
+  const parchment=style==='parchment',chart=style==='chart',winter=style==='winter'
   const {w,h,z,seed,towns,title,rivers}=world
-  const rng=random(seed), c=canvas.getContext('2d')
+  const rng=random(seed)
+  let c=canvas.getContext('2d')
   const W=canvas.width=w*6, H=canvas.height=h*6
   c.setTransform(6,0,0,6,0,0)
   c.lineCap='round'
   c.lineJoin='round'
   function shape(path,fill,line=ink,size=.4) {
+    if (svg) return c.path(path,fill,line,size)
     const p=new Path2D(path)
     if (fill) {c.fillStyle=fill;c.fill(p)}
     if (line) {c.strokeStyle=line;c.lineWidth=size;c.stroke(p)}
@@ -33,6 +37,30 @@ export function draw(canvas,world) {
     c.stroke()
   }
   function terrainTint(v,shade) {
+    if (parchment) {
+      if (v<-.09) return Math.abs(v+.126)<.012 || Math.abs(v+.225)<.008 ? [152,109,64]:[203,162,103]
+      if (v<0) return [164,128,78]
+      if (v<.1) return [252,225,167]
+      const t=Math.min(55,v*44)-shade
+      return [249-t,227-t,177-t]
+    }
+    if (chart) {
+      if (v<-.09) return Math.abs(v+.126)<.012 || Math.abs(v+.225)<.008?[143,191,212]:[211,239,244]
+      if (v<0) return [113,189,212]
+      if (v<.16) return [253,245,213]
+      const t=Math.min(72,v*46)-shade
+      return [226-t,235-t*.62,191-t*.4]
+    }
+    if (winter) {
+      if (v<-.09) {
+        const t=(v+.405)*162
+        return Math.abs(v+.126)<.012 || Math.abs(v+.225)<.008?[66,135,165]:[19+t,49+t,88+t]
+      }
+      if (v<0) return [123,199,219]
+      if (v<.18) return [240,255,255]
+      const t=Math.min(45,v*47)-shade
+      return [242-t,254-t*.6,255-t*.18]
+    }
     if (v<0) {
       if (v>-.023) return [28,69,69]
       if (v>-.092) return [108,157,148]
@@ -57,7 +85,8 @@ export function draw(canvas,world) {
       const v=top+(bottom-top)*ry
       const shade=Math.max(-31,Math.min(31,(z[i+1]-z[i+w])*47))
       const [r,g,b]=terrainTint(v,shade)
-      const grain=(rng()+rng()-1)*22 + Math.sin(x*.041+y*.07)*1.8
+      let grain=(rng()+rng()-1)*(parchment?35:chart?9:22) + Math.sin(x*.041+y*.07)*1.8
+      if (parchment) grain-=Math.pow(Math.max(Math.abs(2*x/W-1),Math.abs(2*y/H-1)),8)*46
       pixels.data[k]=r+grain
       pixels.data[k+1]=g+grain
       pixels.data[k+2]=b+grain
@@ -65,6 +94,8 @@ export function draw(canvas,world) {
     }
   }
   c.putImageData(pixels,0,0)
+  if (svg) c=engraving(svg,c,w,h)
+  coast(c,world,ink)
 
   // Etched currents and a web of faint navigation lines.
   c.save()
@@ -76,12 +107,28 @@ export function draw(canvas,world) {
   for (let x=18;x<w;x+=38) {c.moveTo(x,0);c.lineTo(x,h)}
   for (let y=18;y<h;y+=38) {c.moveTo(0,y);c.lineTo(w,y)}
   c.lineWidth=.16
-  c.strokeStyle='#f4e9bf46'
+  c.strokeStyle=grid
   c.stroke()
+  if (chart) {
+    c.beginPath()
+    for (let x=10;x<w-8;x+=5) {
+      const tick=x%20?2:4
+      c.moveTo(x,6);c.lineTo(x,6+tick)
+      c.moveTo(x,h-6);c.lineTo(x,h-6-tick)
+    }
+    for (let y=10;y<h-8;y+=5) {
+      const tick=y%20?2:4
+      c.moveTo(6,y);c.lineTo(6+tick,y)
+      c.moveTo(w-6,y);c.lineTo(w-6-tick,y)
+    }
+    c.strokeStyle=ink
+    c.lineWidth=.33
+    c.stroke()
+  }
   for (let i=0;i<w*h/78;i++) {
     const x=rng()*w,y=rng()*h
     if (z[Math.floor(y)*w+Math.floor(x)]>-.33) continue
-    local(x,y,.45+rng()*.9,()=>shape('M-1.5 0q1.1 .6 2 -.25q.7 .5 1.65 .05',null,'#c4e9cc70',.27))
+    local(x,y,.45+rng()*.9,()=>shape(winter?'M-1.2 0H1.2M0-1.2V1.2':'M-1.5 0q1.1 .6 2 -.25q.7 .5 1.65 .05',null,wave,.27))
   }
   c.restore()
 
@@ -89,10 +136,10 @@ export function draw(canvas,world) {
   for (const path of rivers) {
     c.beginPath()
     path.forEach(i=>c.lineTo(i%w,Math.floor(i/w)))
-    c.strokeStyle='#ffe8ac'
+    c.strokeStyle=paper
     c.lineWidth=1.9
     c.stroke()
-    c.strokeStyle='#287987'
+    c.strokeStyle=river
     c.lineWidth=1.08
     c.stroke()
   }
@@ -100,16 +147,16 @@ export function draw(canvas,world) {
   function tree() {
     shape('M-2 .1Q-.7 1 2.6 .4',null,'#5d724c',.35)
     shape('M0 0V-2',null,ink,.54)
-    shape('M0-7L-1.5-4H-.9L-2.2-2.3H-1.4L-2.6-.6Q0-1 2.4-.5L1.2-2.3H2L.9-4H1.5Z','#426949','#263f34',.43)
-    shape('M-.1-6L-1.2-4.3H-.5L-1.7-2.6H-.7L-2-.95L-.3-1.4Z','#9eab6c',null)
+    shape('M0-7L-1.5-4H-.9L-2.2-2.3H-1.4L-2.6-.6Q0-1 2.4-.5L1.2-2.3H2L.9-4H1.5Z',forest,ink,.43)
+    shape('M-.1-6L-1.2-4.3H-.5L-1.7-2.6H-.7L-2-.95L-.3-1.4Z',needles,null)
   }
   function peak() {
     const top='M-10 0L-6-4L-4-8L-2-9L0-14L3-9L4-8L6-4L10 0'
-    shape(top+'Q0-2-10 0','#f2d098',null)
-    shape('M0-14L3-9L4-8L6-4L10 0L3-2L1-5L2-3L-1-5L0-9L-1-10Z','#9c724e',null)
+    shape(top+'Q0-2-10 0',light,null)
+    shape('M0-14L3-9L4-8L6-4L10 0L3-2L1-5L2-3L-1-5L0-9L-1-10Z',shadow,null)
     shape('M-4-8L-2-9L0-14L3-9L4-8L5-6L1-8L1.5-6L-.6-8L-3-6L-2.3-8L-5-6Z','#fffae0',null)
     shape(top,null,ink,.58)
-    shape('M-7.5-.7L-4-4.8M-4-2L-1-6M0-7L2-4M2-6L5-3M4-5L8-1M-.2-4L1.4-2',null,'#6b4d35',.43)
+    shape('M-7.5-.7L-4-4.8M-4-2L-1-6M0-7L2-4M2-6L5-3M4-5L8-1M-.2-4L1.4-2',null,ink,.43)
   }
   const terrainObjects=[], taken=new Uint8Array(w*h)
   for (let attempt=0;attempt<w*h*.22;attempt++) {
@@ -123,6 +170,12 @@ export function draw(canvas,world) {
     const r=Math.ceil(size*(mountain?10:3))
     terrainObjects.push({x,y,size,mountain})
     for (let j=-Math.ceil(r*.67);j<=r*.67;j++) taken.fill(1,Math.max(0,i+j*w-r),Math.max(0,i+j*w+r+1))
+  }
+  // Mark isolated spring peaks as well as the taller mountain ranges.
+  for (const [i] of rivers) {
+    const x=i%w,y=Math.floor(i/w)
+    if (!terrainObjects.some(m=>m.mountain && Math.hypot(m.x-x,m.y-y)<14))
+      terrainObjects.push({x,y,size:.72,mountain:true})
   }
   for (const m of terrainObjects.sort((a,b)=>a.y-b.y)) local(m.x,m.y,m.size,()=>{c.scale(.82+rng()*.31,.83+rng()*.32);if (m.mountain) peak(); else tree()})
 
@@ -165,9 +218,9 @@ export function draw(canvas,world) {
     town.labelWidth=Math.min(max,c.measureText(label).width)
     town.labelX=Math.min(w-town.labelWidth/2-8,Math.max(8+town.labelWidth/2,x))
     c.lineWidth=2.15
-    c.strokeStyle='#fff0cb'
+    c.strokeStyle=paper
     c.strokeText(label,town.labelX,y+9,max)
-    c.fillStyle='#30281e'
+    c.fillStyle=ink
     c.fillText(label,town.labelX,y+9,max)
   }
   // Wind rose, formed from sixteen hand-coloured points.
@@ -188,7 +241,7 @@ export function draw(canvas,world) {
     ring(3,ink,.65,brass)
     ring(1.3,ink,.6,paper)
     c.font='bold 7px Georgia, serif'
-    c.fillStyle=paper
+    c.fillStyle=parchment||chart?ink:paper
     c.textAlign='center'
     c.fillText(en.north,0,-26)
   })
@@ -212,7 +265,7 @@ export function draw(canvas,world) {
     c.fillText(title,0,2.6,span*2-13)
   })
   // Double ruled frame with lozenges in the corners.
-  for (const [margin,color,width] of [[0,ink,7],[2.6,brass,3.4],[3,paper,.61],[4.3,ink,.65],[6,'#f2cc87',.53]]) {
+  for (const [margin,color,width] of [[0,ink,7],[2.6,brass,3.4],[3,paper,.61],[4.3,ink,.65],[6,trim,.53]]) {
     c.strokeStyle=color
     c.lineWidth=width
     c.strokeRect(margin,margin,w-2*margin,h-2*margin)
@@ -222,5 +275,3 @@ export function draw(canvas,world) {
     shape('M-2 0L0-2L2 0L0 2Z',red)
   })
 }
-
-

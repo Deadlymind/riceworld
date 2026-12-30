@@ -3,6 +3,8 @@ import { atlas } from './atlas.js'
 import { examplePhoto, openPhoto, capture, photo, toggle } from './photos.js'
 import { draft, Conflict } from './storage.js'
 import { draw } from './draw.js'
+import { maxMarks } from './map-file.js'
+import { collection, download } from './collection.js'
 
 
 const $=selector=>document.querySelector(selector)
@@ -92,11 +94,12 @@ function render(save=true) {
   $('#again span').textContent=state.example?en.scatter:en.replace
 
   world=atlas(state)
-  draw(map,world)
+  $('#style').value=state.style||'atlas'
+  draw(map,world,state.style)
   paper()
   map.setAttribute('aria-label',en.mapAlt(world))
   const none=!state.points.length
-  for (const el of ['#names','#print','#save','#zoom']) $(el).disabled=none
+  for (const el of ['#names','#print','#save','#zoom','#keep','#pack']) $(el).disabled=none
   if (none) error(en.empty)
   if (save) store()
   const id=++drawId
@@ -122,7 +125,7 @@ async function read(file) {
   error()
   toast(en.loading)
   try {
-    const next=await openPhoto(file)
+    const next={...await openPhoto(file),style:state.style}
     if (!document.querySelector('dialog[open]')) edit(next.points,next)
   } catch (e) {error(e.message)}
   finally {
@@ -134,7 +137,9 @@ async function read(file) {
 window.addEventListener('dragover',e=>e.preventDefault())
 window.addEventListener('drop',e=>{
   e.preventDefault()
-  if (!document.querySelector('dialog[open]')) read(e.dataTransfer?.files[0])
+  const file=e.dataTransfer?.files[0],top=document.querySelector('dialog[open]')
+  if (top===$('#shelf') || (!top && /\.riceworld$/i.test(file?.name))) openFile(file)
+  else if (!top) read(file)
 })
 on('#choose',()=>$('#file').click())
 $('#file').onchange=e=>{
@@ -168,7 +173,7 @@ on('#camera',async()=>{
 })
 on('#shoot',()=>{
   try {
-    const next=capture(video,video.videoWidth,video.videoHeight)
+    const next={...capture(video,video.videoWidth,video.videoHeight),style:state.style}
     lens.close()
     history.replaceState({rice:'editor'},'')
     edit(next.points,next)
@@ -179,7 +184,7 @@ document.addEventListener('visibilitychange',()=>{
 })
 on('#again',()=>{
   error()
-  replace(examplePhoto((state.example||initialSeed-1)+1))
+  replace({...examplePhoto(((state.example||initialSeed-1)+1)>>>0),style:state.style})
 })
 on('#forget',()=>show($('#clear')))
 on('#confirm',async()=>{
@@ -228,6 +233,7 @@ editor.addEventListener('close',()=>{
   edits=[]
 })
 function change(points) {
+  if (points.length>maxMarks) {$('#editStatus').textContent=en.limit;return}
   if (edits.length>=100) edits.shift()
   edits.push(working.points)
   working.points=points
@@ -344,31 +350,33 @@ on('#save',()=>{
   map.toBlob(blob=>{
     toast('')
     if (!blob) return error(en.saveFailed)
-    const link=document.createElement('a')
-    link.href=URL.createObjectURL(blob)
-    link.download=en.filename
-    document.body.append(link)
-    link.click()
-    link.remove()
-    setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+    download(blob,en.filename)
   },'image/png')
 })
-// Keep a full print surface outside all dialogs, independent of zoom.
+$('#style').onchange=e=>replace({...state,style:e.target.value})
+on('#guide',()=>show($('#help')))
+on('#privacy',()=>show($('#promise')))
+const openFile=collection({$,on,show,error,replace,map,current:()=>({state,world})})
+
+// Each poster prints original line geometry over a continuous tone wash.
+const sizes={a4:[210,297],letter:[215.9,279.4],a3:[297,420],a2:[420,594]}
 function paper(size='a4') {
   const wide=map.width>=map.height
-  const [w,h]=size==='a4'?[210,297]:[215.9,279.4]
-  const maxHeight=(wide?w:h)-23
-  $('#paper').textContent='@page{margin:10mm;size:'+size+' '+(wide?'landscape':'portrait')+'} @media print{#sheet{max-height:'+maxHeight+'mm}}'
+  const [w,h]=sizes[size]
+  const mm=Math.min(((wide?h:w)-20)/map.width,((wide?w:h)-23)/map.height)
+  // A2 is not a CSS page-size keyword. Use physical dimensions throughout.
+  const dimensions=(wide?[h,w]:[w,h]).join('mm ')+'mm'
+  $('#paper').textContent='@page{margin:10mm;size:'+dimensions+'} @media print{#sheet{width:'+mm*map.width+'mm;height:'+mm*map.height+'mm}}'
 }
 window.addEventListener('beforeprint',()=>{
-  const sheet=$('#sheet')
-  sheet.width=map.width
-  sheet.height=map.height
-  sheet.getContext('2d').drawImage(map,0,0)
+  draw($('#sheet canvas'),world,state.style,$('#sheet svg'))
 })
-window.addEventListener('afterprint',()=>{$('#sheet').width=0})
+window.addEventListener('afterprint',()=>{
+  $('#sheet canvas').width=0
+  $('#sheet svg').replaceChildren()
+})
 on('#print',()=>show($('#printer')))
-for (const size of ['a4','letter']) on('#'+size,()=>{
+for (const size of Object.keys(sizes)) on('#'+size,()=>{
   $('#printer').close()
   paper(size)
   window.print()

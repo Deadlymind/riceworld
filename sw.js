@@ -1,6 +1,6 @@
-const version='riceworld-3'
-const files=['./','./index.html','./404.html','./style.css','./icon.svg','./map.webp','./rice.webp',
-  ...['main','en','atlas','terrain','grains','storage','photos','scatter','draw'].map(s=>'./src/'+s+'.js')]
+const version='riceworld-4'
+const files=['./','./index.html','./404.html','./style.css','./icon.svg','./app.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./map.webp','./rice.webp',
+  ...['main','en','atlas','terrain','grains','storage','photos','scatter','draw','map-file','engraving','palettes','collection'].map(s=>'./src/'+s+'.js')]
 self.addEventListener('install',e=>e.waitUntil(caches.open(version)
   .then(cache=>cache.addAll(files)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{

@@ -34,7 +34,7 @@ ${[...languages,'x-default'].map(code=>'<link rel="alternate" hreflang="'+code+'
 <meta name="twitter:image" content="${image(lang)}">
 <meta name="twitter:image:alt" content="${html.description}">`
 const manifest=JSON.stringify({
-  name:copy.brand,short_name:copy.brand,description:copy.description,
+  name:copy.brand,short_name:copy.brand,
   start_url:'/',scope:'/',display:'standalone',background_color:'#171918',theme_color:'#171918',
   icons:[192,512].map(n=>({src:'/icon-'+n+'.png',sizes:n+'x'+n,type:'image/png'}))
 },null,2)+'\n'

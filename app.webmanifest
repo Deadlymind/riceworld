@@ -1,7 +1,6 @@
 {
   "name": "RiceWorld",
   "short_name": "RiceWorld",
-  "description": "Turn a photo of scattered rice into a fantasy map.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

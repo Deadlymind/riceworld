@@ -1,5 +1,5 @@
 const prefix='riceworld-'
-const cacheName=prefix+'7'
+const cacheName=prefix+'8'
 const files=[
   "/style.css",
   "/language-start.js",

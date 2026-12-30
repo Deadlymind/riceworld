@@ -71,6 +71,7 @@ async function exercise(look,lang) {
     await wait(lang)
     assert.equal(await p.title(),words.page)
     assert.equal(await p.locator('meta[name=description]').getAttribute('content'),words.description)
+    assert.equal(await p.locator('#preview img').getAttribute('alt'),words.riceAlt)
     assert.equal(await p.locator('[data-language] option').count(),20)
     assert.equal(await p.locator('html').getAttribute('data-look')==='new',modern)
     const canonical=new URL(await p.locator('[rel=canonical]').getAttribute('href'))

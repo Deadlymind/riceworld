@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {smooth,terrace} from '../src/new/terraces.js'
 import {encode,decode} from '../src/map-file.js'
+import {loadPack} from '../tools/packs.mjs'
 
 const point={x:12.1,y:19,weight:1.234}
 const map={width:60,height:40,image:new Uint8ClampedArray(60*40*4).map((_,i)=>i%251),
@@ -39,3 +40,16 @@ for (const angle of [1,.625]) {
   assert.equal(terrace(grid,soft,2,y=>y*angle),'')
 }
 console.log('Both projection angles keep coastlines and lagoons closed')
+
+// The group name can start with a vowel. The preview is an illustration
+// of rice, not a photograph of an artificial substitute.
+const [{words:fr},{words:bn},{words:ur}]=await Promise.all(['fr','bn','ur'].map(loadPack))
+assert.deepEqual(['Iverbay','Rainport'].map(name=>fr.title.replace('{name}',name)),
+  ['Les îles Iverbay','Les îles Rainport'])
+assert.equal(bn.riceAlt,'অ্যাপের আঁকা চালের দানা')
+assert.equal(ur.riceAlt,'ایپ میں بنائی گئی چاولوں کی تصویر')
+const manifest=JSON.parse(readFileSync(new URL('../app.webmanifest',import.meta.url)))
+assert.equal(manifest.name,'RiceWorld')
+assert.equal(manifest.short_name,manifest.name)
+assert(!Object.hasOwn(manifest,'description'))
+console.log('French group names, Bengali and Urdu illustration labels and shared manifest passed')
